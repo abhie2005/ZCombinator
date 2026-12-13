@@ -291,6 +291,13 @@ Record API realities here (and in your report) when they differ from SPEC.md:
 - OpenAI: chat.completions + `response_format=json_schema (strict False)` works on gpt-6.2-astra and gpt-5.4-mini;
   `reasoning_effort` accepts none|low|medium|high|xhigh.
 - Policy `when` also supports `lt` / `gt`.
+- Notte live SDK spike (2026-12-13, httpbin.org and example.com): `observe(perception_type="fast")`
+  returns `space.description` in Notte line format, `metadata.url`, `metadata.title`, and `fingerprint`.
+  `execute` accepted `internal:role=…` for a textbox fill and link click, and `internal:text=…`
+  for a link click. `scrape()` returns a string. `status().viewer_url` is HTTPS. The session
+  returns an HTTPS `replay().mp4_url` once the recording becomes available after stop.
+  `stop()` locally reports `closed`; an immediate remote `status()` can still report `active`.
+  The adapter uses CDP for read-only inspection of actual element names and roles.
 
 ## 9. File ownership (parallel build)
 
@@ -307,3 +314,7 @@ Record API realities here (and in your report) when they differ from SPEC.md:
   credential substitution works (VM env shows a 56-char `SMOL_PLACEHO…` value; HTTPS to api.openai.com returns 200);
   `POST /v1/machines/{id}/public` → `https://<name>-<hash>.apps.smolmachines.com`. Deploy = `infra/smol_up.py`
   bootstrap mode (git archive HEAD + requirements from uv.lock), no Docker/GHCR needed.
+- Repair stop condition (binding, AC8): `skills.execute` builds `ctx.step_checkpoints` (step intent → next
+  `ctx.expect` after that step's first action, encoded `"url:<substring>"` or plain text); replay drift calls
+  `repairer(ctx, intent, until=ctx.step_checkpoints.get(intent))`; `navigator.repair` checks `until` before and after
+  each step. Compiled skills use `expect(url_contains=...)` after navigations, never renamable control labels.
