@@ -713,7 +713,9 @@ TOOL_DOCS = {
     "web_search": "args {query} -> live web results with source URLs (routes, prices, rules, conditions).",
     "browse": "args {url, task, extract} -> a real cloud browser on that site. The ONLY way to see live "
               "availability and prices (web_search cannot see inventory). Read-only: searching/reading is allowed; "
-              "reserving, booking and paying are blocked by a gate. Give exact dates, times and location in task. "
+              "reserving, booking and paying are blocked by a gate. `task` must be ONE simple search in one sentence: "
+              "location, pickup date + time, return date + time (e.g. 'Search cars at SFO airport, pickup Sun Dec 20 "
+              "2026 7:00 AM, return Sun Dec 20 2026 9:00 PM, then view vehicles'); no alternatives or conditions. "
               "Takes 1-2 minutes; returns extracted page data.",
     "message_contact": "args {name, text} -> texts one of the owner's contacts on the owner's behalf "
                        "(may need owner approval). Write like a friendly assistant texting on the owner's behalf. "
