@@ -849,9 +849,17 @@ async def evaluate(name: str, version: int) -> dict:
         score = "read_grounded" if spec.read_only else "effect_matches"
         explore_matches = sum(row[score] for row in baseline)
         replay_matches = sum(row[score] for row in candidate)
+        def _why(rows: list[dict]) -> str:
+            reasons = sorted({str(r.get("reason")) for r in rows if r.get("reason")})
+            return f" (unmatched: {'; '.join(reasons)[:160]})" if reasons else ""
+
+        explore_calls = sum(row.get("nav_llm_calls", 0) for row in baseline) / count
+        replay_calls = sum(row.get("nav_llm_calls", 0) for row in candidate) / count
         summary["summary"] = (
-            f"Across {count} cases, explore matched {explore_matches} in {explore_time:.2f}s on average. "
-            f"v{version} matched {replay_matches} in {replay_time:.2f}s on average."
+            f"Across {count} cases, explore matched {explore_matches}/{count} in {explore_time:.2f}s and "
+            f"{explore_calls:.1f} model calls on average{_why(baseline)}. "
+            f"v{version} matched {replay_matches}/{count} in {replay_time:.2f}s and {replay_calls:.1f} model calls"
+            f"{_why(candidate)}."
         )
     else:
         summary["summary"] = "No evaluation cases available."
