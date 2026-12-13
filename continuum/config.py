@@ -56,6 +56,15 @@ class Settings(BaseSettings):
     # --- Optional benchmark world ---
     bayline_base_url: str = ""
 
+    # --- Travel agent (continuum/travel) ---
+    continuum_tz: str = "America/Los_Angeles"
+    continuum_owner_name: str = ""  # how agents sign texts to contacts
+    continuum_calendar_ics: str = ""  # path or https URL of the owner's calendar (iCal)
+    continuum_friend_name: str = ""  # one known contact; more can be learned into memory
+    continuum_friend_handle: str = ""
+    continuum_travel_browse: bool = True  # allow the read-only Notte browser tool
+    continuum_travel_worker_model: Literal["smart", "fast"] = "fast"
+
     @model_validator(mode="before")
     @classmethod
     def _empty_is_default(cls, data: Any) -> Any:

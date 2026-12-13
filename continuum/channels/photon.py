@@ -98,6 +98,16 @@ class PhotonChannel:
                         reply_meta["sender_id"] = received_by["id"]
                     if isinstance(message_id, str) and message_id:
                         reply_meta["parent_message_id"] = message_id
+                    if get_settings().continuum_vertical == "travel":
+                        from ..travel import connector
+
+                        connector.remember_space(author, space, reply_meta)
+                        if author in get_settings().owner_handles:
+                            await connector.owner_message(f"photon:{space}", text, external_ref=str(external_ref))
+                        else:
+                            await connector.contact_message(author, text, external_ref=str(external_ref))
+                        ledger.kv_set("photon_seq", str(seq))
+                        return
                     await front.handle_inbound(
                         channel="photon",
                         thread_id=f"photon:{space}",
