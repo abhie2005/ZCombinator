@@ -71,6 +71,10 @@ def _cost(w: dict, questions: int) -> float:
     return float(w.get("model_calls", 0)) + float(w.get("steps", 0)) + 3.0 * questions
 
 
+def _completeness(agents: dict) -> float:
+    return sum(a.get("state") == "done" for a in agents.values()) / max(1, len(agents))
+
+
 async def _validate_previous(brain, plan, report: dict) -> dict | None:
     """The playbook this run used (vN) was a candidate. Keep it only if this run was not worse than the run that
     produced it; otherwise roll back to v(N-1). This is the regression gate for self-improvement."""
@@ -84,8 +88,10 @@ async def _validate_previous(brain, plan, report: dict) -> dict | None:
         return None
     before = _cost(base, int(src.get("owner_questions", 0)))
     after = _cost({"model_calls": report["model_calls"], "steps": report["steps"]}, len(report["owner_questions"]))
+    done_before, done_after = float(base.get("completeness", 1.0)), _completeness(report["agents"])
     verdict = {"version": plan.playbook_version, "cost_before": before, "cost_after": after,
-               "kept": after <= before * 1.10}
+               "completeness_before": done_before, "completeness_after": done_after,
+               "kept": after <= before * 1.10 and done_after >= done_before}
     if verdict["kept"]:
         return verdict
     prev_lines = []
@@ -115,7 +121,8 @@ async def reflect(brain, plan) -> dict | None:
                             "(model calls + steps + 3×questions)")
         else:
             await brain.say(plan.thread_id, f"↩️ Playbook “{plan.out.request_type}” v{verdict['version']} made this "
-                            f"run worse (cost {verdict['cost_before']:.0f} → {verdict['cost_after']:.0f}); "
+                            f"run worse (cost {verdict['cost_before']:.0f} → {verdict['cost_after']:.0f}, agents done "
+                            f"{verdict['completeness_before']:.0%} → {verdict['completeness_after']:.0%}); "
                             f"rolled back as v{verdict['rolled_back_to']}.")
     if verdict is not None and not verdict["kept"]:
         return {"verdict": verdict}
@@ -137,7 +144,8 @@ async def reflect(brain, plan) -> dict | None:
             "request type: <= 6 short imperative lines another run of the same team will follow. OBJECTIVE: the "
             "same correct outcome with FEWER agent steps, model calls and owner questions. Prefer removing, "
             "merging or parallelising work over adding scope; never add research the owner did not ask for; "
-            "the next run is measured and the playbook is rolled back if it costs more. Aim at the "
+            "the next run is measured and the playbook is rolled back if it costs more OR if any agent fails to "
+            "finish its job (doing less is not an improvement). Aim at the "
             "waste you see: questions the owner had to answer (note the answer is now remembered; say which "
             "agent should rely on memory), approvals, failed or repeated tool calls, extra agent round trips, "
             "sequential work that could run in parallel, slow tools. For a browser route that worked, add a "
@@ -160,8 +168,9 @@ async def reflect(brain, plan) -> dict | None:
     _, current = brain.playbook(plan.out.request_type)
     version = current + 1
     source = {"plan_id": plan.id, "trace_id": plan.trace_id, "trace_source": "traceroot" if trace else "local",
-              "waste": {k: report[k] for k in ("seconds", "model_calls", "steps", "approvals_asked",
-                                                "memory_hits", "agent_to_agent")},
+              "waste": {**{k: report[k] for k in ("seconds", "model_calls", "steps", "approvals_asked",
+                                                   "memory_hits", "agent_to_agent")},
+                        "completeness": _completeness(report["agents"])},
               "owner_questions": len(report["owner_questions"]), "changes": lesson.changes[:8]}
     with brain.ledger.tx() as c:
         c.execute(
