@@ -105,6 +105,13 @@ class Ctx:
   the reservation, no click; (4) click once: ok → `sent`; exception/timeout → `unknown`, then verify. **Never click twice.**
   Commit click timeout: 20 s. `metrics.reached_commit = True` whenever commit reaches step (3)/(4).
 - `allow_commit=False` (repair loop) makes `commit` raise `GateBlocked`.
+- **Dry-run commit (`dry_run=True`) is a pure check, no side effects:** pre-commit total read (fill/compare amount;
+  mismatch → `matches=False`, not an exception), `policy.authorize` — `deny` still raises `EffectDenied`, but `ask`
+  does **not** open an approval card — then locator exists + enabled → `CommitResult(dry_run=True, matches=...)`.
+  It never reads or writes the `commits` table (the source run's business key is already `verified`; a reused
+  receipt would hide `matches`) and never clicks.
+- Runner ordering after every attempt: `ledger.record_run(...)` first; then for replay runs `learn.check_l3(skill)`;
+  then `learner.enqueue(task_id)` only if the task ended `done` (so the learner sees the recorded run row).
 
 ## 3. Other module APIs
 
@@ -296,3 +303,7 @@ Record API realities here (and in your report) when they differ from SPEC.md:
 | brain (Sol) | `telemetry.py`, `memory.py`, `navigator.py`, `runner.py`, `tests/test_memory.py`, `tests/test_navigator_*.py` |
 | front+app (Sol) | `front.py`, `main.py`, `channels/web.py`, `channels/photon.py`, `channels/primitive.py`, `tests/test_api.py`, `tests/test_front.py` |
 | learner (Sol) | `learn.py`, `tests/test_learn.py`, `scripts/` |
+- Smol (spike 13:40, verified): `python:3.12-slim` boots in ~2 s with `network=True`; `write_file` + `exec` + pip work;
+  credential substitution works (VM env shows a 56-char `SMOL_PLACEHO…` value; HTTPS to api.openai.com returns 200);
+  `POST /v1/machines/{id}/public` → `https://<name>-<hash>.apps.smolmachines.com`. Deploy = `infra/smol_up.py`
+  bootstrap mode (git archive HEAD + requirements from uv.lock), no Docker/GHCR needed.

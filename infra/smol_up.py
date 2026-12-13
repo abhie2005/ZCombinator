@@ -1,0 +1,202 @@
+"""Deploy Continuum to one Smol Cloud microVM (SPEC §21). Runs on the LAPTOP (needs SMOL_CLOUD_TOKEN).
+
+Modes
+  --mode bootstrap  (default) boot python:3.12-slim, upload the COMMITTED code (git archive HEAD — so no
+                    secret file can ride along), pip install, start uvicorn as a background job.
+                    Needs neither Docker nor a registry.
+  --mode image      boot $CONTINUUM_IMAGE (build/push it first: make -f infra/Makefile image).
+  --down            delete the machine.
+
+API keys go in as Smol *credentials*: the VM only ever sees a placeholder and the host swaps the real
+value into HTTPS headers to the listed hosts. This script never prints a secret value.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import os
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+import httpx
+from smol import ConnectOptions, CredentialSpec, ExecOptions, Machine, MachineConfig, PortSpec, ResourceSpec
+
+ROOT = Path(__file__).resolve().parent.parent
+NAME = "continuum"
+PORT = 8000
+
+# [CRED] keys -> (credential name, hosts)
+CREDS = {
+    "OPENAI_API_KEY": ("openai", ["api.openai.com"]),
+    "NOTTE_API_KEY": ("notte", ["api.notte.cc"]),
+    "TRACEROOT_API_KEY": ("traceroot", ["app.traceroot.ai"]),
+    "PHOTON_API_KEY": ("photon", ["api.photon.codes"]),
+    "PRIMITIVE_API_KEY": ("primitive", ["api.primitive.dev"]),
+}
+# [VM] plain env (config, or secrets used only by the app itself)
+VM_ENV_KEYS = [
+    "CONTINUUM_MODEL_SMART", "CONTINUUM_MODEL_FAST", "NOTTE_VAULT_ID", "NOTTE_MAX_CONCURRENT_SESSIONS",
+    "TRACEROOT_HOST_URL", "TRACEROOT_PROJECT_ID", "PHOTON_PROJECT_ID", "CONTINUUM_OWNER_HANDLES",
+    "PRIMITIVE_WEBHOOK_SECRET", "PRIMITIVE_AGENT_ADDRESS", "CONTINUUM_UI_PASSWORD", "CONTINUUM_SESSION_SECRET",
+    "CONTINUUM_PUBLIC_BASE_URL", "CONTINUUM_VERTICAL", "CONTINUUM_TARGET_BASE_URL", "BAYLINE_BASE_URL",
+]
+
+
+def load_env() -> dict[str, str]:
+    env: dict[str, str] = {}
+    p = ROOT / ".env"
+    if p.exists():
+        for line in p.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            env[k.strip()] = v.strip()
+    env.update({k: v for k, v in os.environ.items() if k in env or k.startswith(("SMOL_", "CONTINUUM_"))})
+    return env
+
+
+def conn(env: dict[str, str]) -> ConnectOptions:
+    tok = env.get("SMOL_CLOUD_TOKEN")
+    if not tok:
+        sys.exit("SMOL_CLOUD_TOKEN missing")
+    return ConnectOptions(target="cloud", base_url=env.get("SMOL_CLOUD_URL", "https://api.smolmachines.com"), api_key=tok)
+
+
+def find(c: ConnectOptions) -> Machine | None:
+    for s in Machine.list(c, labels={"app": NAME}):
+        mid = getattr(s, "id", None) or getattr(s, "name", None)
+        if mid:
+            return Machine.connect(mid, c)
+    return None
+
+
+def code_tarball() -> bytes:
+    """git archive HEAD (committed files only) + requirements.txt exported from uv.lock."""
+    req = subprocess.run(["uv", "export", "--no-dev", "--frozen", "--no-hashes", "--no-emit-project"],
+                         cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    arch = subprocess.run(["git", "archive", "--format=tar", "HEAD"], cwd=ROOT, capture_output=True, check=True).stdout
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as out:
+        with tarfile.open(fileobj=io.BytesIO(arch), mode="r:") as src:
+            for m in src.getmembers():
+                if m.name in ("SPEC.md", ".env") or m.name.startswith((".data/", ".env.")) and m.name != ".env.example":
+                    sys.exit(f"refusing to ship {m.name}")
+                out.addfile(m, src.extractfile(m) if m.isfile() else None)
+        data = req.encode()
+        ti = tarfile.TarInfo("requirements.txt")
+        ti.size = len(data)
+        out.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def sh(m: Machine, cmd: str, timeout: float = 900) -> str:
+    r = m.exec(["sh", "-lc", cmd], ExecOptions(timeout=timeout))
+    code = getattr(r, "exit_code", getattr(r, "code", 0))
+    out = (getattr(r, "stdout", "") or "") + (getattr(r, "stderr", "") or "")
+    if code not in (0, None):
+        raise RuntimeError(f"exec failed ({code}): {cmd}\n{out[-2000:]}")
+    return out
+
+
+def make_public(env: dict[str, str], m: Machine) -> str | None:
+    url = m.url()
+    if url:
+        return url
+    base = env.get("SMOL_CLOUD_URL", "https://api.smolmachines.com")
+    h = {"Authorization": f"Bearer {env['SMOL_CLOUD_TOKEN']}"}
+    for body in ({"name": NAME}, {"name": f"{NAME}-zc"}, {}):
+        r = httpx.post(f"{base}/v1/machines/{m.id}/public", headers=h, json=body, timeout=30)
+        if r.status_code < 300:
+            return (r.json() or {}).get("url") or m.url()
+    try:
+        return m.share().url
+    except Exception:
+        return None
+
+
+def up(mode: str, recreate: bool) -> None:
+    env = load_env()
+    c = conn(env)
+    existing = find(c)
+    if existing and recreate:
+        print(f"deleting existing machine {existing.id}")
+        existing.delete()
+        existing = None
+    creds = [CredentialSpec(name=n, env_var=k, hosts=hosts, value=env[k]) for k, (n, hosts) in CREDS.items() if env.get(k)]
+    vm_env = {k: env[k] for k in VM_ENV_KEYS if env.get(k)}
+    vm_env.update({"CONTINUUM_BROWSER": "notte", "CONTINUUM_DATA_DIR": "/var/lib/continuum",
+                   "CONTINUUM_SITE_VAULT_PATH": "/var/lib/continuum/site_vault.json", "PYTHONUNBUFFERED": "1"})
+    image = env.get("CONTINUUM_IMAGE", "ghcr.io/0xaysh/continuum:latest") if mode == "image" else "python:3.12-slim"
+    if existing:
+        m = existing
+        print(f"reusing machine {m.id} ({m.state()})")
+        if m.state() != "running":
+            m.start()
+        m.set_env(vm_env)
+        m.set_credentials(creds)
+    else:
+        cfg = MachineConfig(
+            name=NAME, image=image, labels={"app": NAME}, ports=[PortSpec(host=PORT, guest=PORT)],
+            resources=ResourceSpec(cpus=2, memory_mb=2048, storage_gb=8), network=True, env=vm_env,
+            credentials=creds, ready_timeout_seconds=300, wait_for_ports=(mode == "image"),
+        )
+        print(f"creating machine from {image} …")
+        m = Machine.create(cfg, c)
+        print(f"machine {m.id} state={m.state()}")
+    if mode == "bootstrap":
+        t0 = time.time()
+        blob = code_tarball()
+        sh(m, "mkdir -p /app /var/lib/continuum && rm -rf /app/continuum /app/verticals")
+        m.write_file("/app/code.tgz", blob)
+        sh(m, "cd /app && tar xzf code.tgz && pip install -q --root-user-action=ignore -r requirements.txt "
+              "&& pip install -q --root-user-action=ignore --no-deps .", timeout=900)
+        print(f"code installed in {time.time() - t0:.0f}s")
+        sh(m, "pkill -f 'uvicorn continuum.main' || true")
+        env_prefix = " ".join(f"{k}='{v}'" for k, v in vm_env.items() if "'" not in v)
+        m.exec(["sh", "-lc", f"cd /app && {env_prefix} nohup python -m uvicorn continuum.main:app --host 0.0.0.0 "
+                f"--port {PORT} --proxy-headers --forwarded-allow-ips='*' > /var/lib/continuum/server.log 2>&1 &"],
+               ExecOptions(background=True, timeout=30))
+        for _ in range(60):
+            try:
+                if '"authed"' in sh(m, f"python -c \"import urllib.request;print(urllib.request.urlopen('http://127.0.0.1:{PORT}/api/me').read().decode())\"", 30):
+                    break
+            except Exception:
+                time.sleep(2)
+        else:
+            print(sh(m, "tail -50 /var/lib/continuum/server.log"))
+            sys.exit("server did not come up")
+    url = make_public(env, m)
+    print(f"PUBLIC URL: {url}")
+    # AC15: the VM must see a placeholder, never the real key. Never print the value itself.
+    seen = sh(m, "printenv OPENAI_API_KEY || true").strip()
+    real = env.get("OPENAI_API_KEY", "")
+    print("AC15 OPENAI_API_KEY inside VM:", "REAL KEY VISIBLE (bad)" if real and seen == real else f"placeholder ({len(seen)} chars)")
+    if url:
+        try:
+            r = httpx.get(url.rstrip("/") + "/api/me", timeout=30)
+            print("public /api/me ->", r.status_code)
+        except Exception as e:
+            print("public check failed:", e)
+
+
+def down() -> None:
+    env = load_env()
+    m = find(conn(env))
+    if m:
+        m.delete()
+        print(f"deleted {m.id}")
+    else:
+        print("no machine")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", choices=["bootstrap", "image"], default="bootstrap")
+    ap.add_argument("--recreate", action="store_true")
+    ap.add_argument("--down", action="store_true")
+    a = ap.parse_args()
+    down() if a.down else up(a.mode, a.recreate)
