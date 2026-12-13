@@ -150,6 +150,9 @@ def up(mode: str, recreate: bool) -> None:
     if mode == "bootstrap":
         t0 = time.time()
         blob = code_tarball()
+        # Playwright's bundled Node driver (used over Notte CDP) needs libatomic, absent from python:3.12-slim.
+        sh(m, "command -v apt-get >/dev/null && (dpkg -s libatomic1 >/dev/null 2>&1 || "
+              "(apt-get update -qq && apt-get install -y -qq --no-install-recommends libatomic1 >/dev/null)) || true", 600)
         sh(m, "mkdir -p /app /var/lib/continuum && rm -rf /app/continuum /app/verticals")
         m.write_file("/app/code.tgz", blob)
         sh(m, "cd /app && tar xzf code.tgz && pip install -q --root-user-action=ignore -r requirements.txt "
