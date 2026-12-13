@@ -50,6 +50,7 @@ WEEK = _next_week()
 SAT, SUN = WEEK[5], WEEK[6]
 
 PERSONA = [
+    (r"\bage\b|under 25|25\+", "25+"),
     (r"pickup|location|airport|where", "SFO airport"),
     (r"class|type|size|vehicle|car", "SUV"),
     (r"budget|price|spend|cost", "under $100 a day"),

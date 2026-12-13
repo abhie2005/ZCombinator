@@ -166,8 +166,10 @@ class Brain:
             return "answer"
         front = await self._classify(thread_id, text, q)
         if q and front.intent not in ("new_request", "remember", "status"):
-            # One open question per thread: anything that isn't clearly something else answers it.
-            self._answer(thread_id, front.answer or text, event.id)
+            # One open question per thread: anything that isn't clearly something else answers it. Store the
+            # owner's own words; the classifier may only map the message onto one of the offered options.
+            options = q["options"] or []
+            self._answer(thread_id, front.answer if front.answer in options else text, event.id)
         elif front.intent == "remember":
             key = re.sub(r"[^a-z0-9_]+", "_", (front.memory_key or "note").lower()).strip("_")[:40]
             body = {"text": front.memory_text or text, "said": text}
@@ -709,8 +711,10 @@ TOOL_DOCS = {
     "calendar_free_days": "args {start:'YYYY-MM-DD', end:'YYYY-MM-DD'} -> the OWNER's real calendar per day; "
                           "ends with FREE_DAYS=[...] (days with nothing between 07:00 and 21:00).",
     "web_search": "args {query} -> live web results with source URLs (routes, prices, rules, conditions).",
-    "browse": "args {url, task, extract} -> a real cloud browser on that site. Read-only: searching/reading is "
-              "allowed; reserving, booking and paying are blocked by a gate. Returns extracted page data.",
+    "browse": "args {url, task, extract} -> a real cloud browser on that site. The ONLY way to see live "
+              "availability and prices (web_search cannot see inventory). Read-only: searching/reading is allowed; "
+              "reserving, booking and paying are blocked by a gate. Give exact dates, times and location in task. "
+              "Takes 1-2 minutes; returns extracted page data.",
     "message_contact": "args {name, text} -> texts one of the owner's contacts on the owner's behalf "
                        "(may need owner approval). Write like a friendly assistant texting on the owner's behalf. "
                        "Only wait for a reply when you actually need an answer.",
