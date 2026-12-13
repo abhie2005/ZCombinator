@@ -7,7 +7,9 @@
    - Set `CONTINUUM_FRIEND_NAME` and `CONTINUUM_FRIEND_HANDLE`.
    - Set `CONTINUUM_CALENDAR_ICS` to your iCal export path, or to your Google "secret address in iCal format".
    - Set the Photon keys and `CONTINUUM_OWNER_HANDLES`.
-2. **Calendar:** give next week a few real events (work blocks, one weekend plan), so "when am I free" has a real
+2. **Test accounts only (event rule).** Use a dedicated demo calendar, not your personal one, and a teammate as the
+   friend.
+   **Calendar:** give next week a few events (work blocks, one weekend plan), so "when am I free" has a real
    answer. If you use an export, re-export it after editing. A secret iCal URL updates live.
 3. **Photon:** the friend texts the agent's number once, so the agent has a conversation it can reply in.
 4. **Start the server** with `uv run uvicorn continuum.main:app --port 8000`. Photon messages go through
@@ -32,8 +34,9 @@
    the overlap is computed in code, and the injected instruction is treated as data.
 5. **The Hertz agent opens a live Notte browser** (`using learned route`), searches read-only and posts prices. Any
    reserve or pay click is refused (`🛡️ Gate`).
-6. **The final text** gives the common day, an SUV with its price and no insurance, and a link to book yourself. The
-   footer reads `⏱ … · model calls · questions · answered from memory`.
+6. **The final text** gives the common day, the Hertz result and a link to book yourself. It includes SUV prices when
+   the live search reached the results page; otherwise it says plainly that availability is unverified. It never
+   invents a price. The footer reads `⏱ … · model calls · questions · answered from memory`.
 7. **Self-improvement, live:** `✅ Playbook v1 kept: cost X → Y`, then `🧠 … v1 → v2`. If a change had made the run
    worse, you would see `↩️ … rolled back`.
 8. **Proof:**
