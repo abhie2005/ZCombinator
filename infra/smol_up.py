@@ -159,8 +159,8 @@ def up(mode: str, recreate: bool) -> None:
         sh(m, "cd /app && tar xzf code.tgz && pip install -q --root-user-action=ignore -r requirements.txt "
               "&& pip install -q --root-user-action=ignore --no-deps .", timeout=900)
         print(f"code installed in {time.time() - t0:.0f}s")
-        sh(m, "pkill -f 'uvicorn continuum.main'; for i in $(seq 1 20); do pgrep -f 'uvicorn continuum.main' >/dev/null || break; sleep 0.5; done; "
-              "pgrep -f 'uvicorn continuum.main' >/dev/null && pkill -9 -f 'uvicorn continuum.main'; true")
+        sh(m, "pkill -f '[u]vicorn continuum[.]main'; for i in $(seq 1 20); do pgrep -f '[u]vicorn continuum[.]main' >/dev/null || break; sleep 0.5; done; "
+              "pgrep -f '[u]vicorn continuum[.]main' >/dev/null && pkill -9 -f '[u]vicorn continuum[.]main'; true")
         rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
         env_prefix = " ".join(f"{k}='{v}'" for k, v in vm_env.items() if "'" not in v)
         m.exec(["sh", "-lc", f"cd /app && {env_prefix} nohup python -m uvicorn continuum.main:app --host 0.0.0.0 "
@@ -176,7 +176,7 @@ def up(mode: str, recreate: bool) -> None:
             print(sh(m, "tail -50 /var/lib/continuum/server.log"))
             sys.exit("server did not come up")
         time.sleep(1)
-        log_tail = sh(m, "tail -30 /var/lib/continuum/server.log; echo; pgrep -fc 'uvicorn continuum.main' || true")
+        log_tail = sh(m, "tail -30 /var/lib/continuum/server.log; echo; pgrep -fc '[u]vicorn continuum[.]main' || true")
         if "address already in use" in log_tail.lower() or "Application startup complete" not in log_tail:
             print(log_tail)
             sys.exit("restart failed: the previous server is still serving the old code")
