@@ -318,3 +318,9 @@ Record API realities here (and in your report) when they differ from SPEC.md:
   `ctx.expect` after that step's first action, encoded `"url:<substring>"` or plain text); replay drift calls
   `repairer(ctx, intent, until=ctx.step_checkpoints.get(intent))`; `navigator.repair` checks `until` before and after
   each step. Compiled skills use `expect(url_contains=...)` after navigations, never renamable control labels.
+- Integration fixes (orchestrator, 14:00–14:35): `rename_renew` renames only the entry link + renew heading (one
+  drift; commit control stable); "Remember this?" proposes an allow rule deterministically from an approved paid
+  effect (ceiling rounded up, e.g. $75 → ≤ $100), LLM only for guidance-only site notes; the router names params by
+  the vertical's `eval_cases` vocabulary; the learner skips eval cases whose params don't fit the skill schema;
+  python:3.12-slim needs `libatomic1` for Playwright's Node driver (CDP into Notte); Notte replay mp4 comes from
+  `client.sessions.replay(session_id)` after stop and is attached to the receipt asynchronously.
