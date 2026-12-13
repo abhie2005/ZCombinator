@@ -536,7 +536,8 @@ class Brain:
         if tool == "browse":
             url = str(args.get("url", ""))
             host = re.sub(r"^https?://", "", url).split("/")[0].removeprefix("www.")
-            hints = [line.split(":", 1)[1].strip() for line in plan.playbook if line.lower().startswith(f"site {host}:")]
+            hints = [step.strip() for line in plan.playbook if line.lower().startswith(f"site {host}:")
+                     for step in line.split(":", 1)[1].split(";") if step.strip()]
             await self.progress(plan, f"{icon} {spec.id}: opening a live browser on {host}"
                                 + (" (using learned route)" if hints else ""))
             res = await tools.browse(url, str(args.get("task", "")), str(args.get("extract", "")), hints=hints)
@@ -593,7 +594,7 @@ class Brain:
                 plan, job.spec.id, f"approve_text_{contact['name'].lower()}",
                 f"OK to text {contact['name']}: “{text[:400]}”", opts)
             approved = answer in (opts[0], opts[1]) or bool(
-                re.fullmatch(r"\s*(y|yes|yep|yeah|ok|okay|sure|send( it)?|go ahead)[.! ]*", answer, re.I))
+                re.fullmatch(r"\s*(y|yes|yep|yeah|ok|okay|sure|send( it)?|go ahead)[.! ]*", answer, re.IGNORECASE))
             if not event_id or not approved:
                 return "Owner did not approve sending this message; it was not sent."
             if answer == opts[1]:

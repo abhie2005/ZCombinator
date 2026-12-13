@@ -153,7 +153,8 @@ async def reflect(brain, plan) -> dict | None:
     ]
     with telemetry.span("learn.reflect", type="agent", request_type=plan.out.request_type):
         lesson = await llm.structured("smart", messages, Lesson, name="travel.reflect")
-    lines = [ln.strip()[:240] for ln in lesson.playbook if ln.strip() and not _PERMISSION.search(ln)][:8]
+    lines = [ln.strip()[:700 if ln.strip().lower().startswith("site ") else 240]
+             for ln in lesson.playbook if ln.strip() and not _PERMISSION.search(ln)][:8]
     if lines == plan.playbook:
         return None
     _, current = brain.playbook(plan.out.request_type)
