@@ -127,11 +127,12 @@ class Brain:
     """One per process. Channels call on_owner_message / on_contact_message and supply the senders."""
 
     def __init__(self, send_owner: Sender, send_contact: ContactSender, *, verbose: bool = True,
-                 contact_timeout_s: float = 900.0):
+                 contact_timeout_s: float = 900.0, question_timeout_s: float = 900.0):
         self.send_owner_raw = send_owner
         self.send_contact_raw = send_contact
         self.verbose = verbose
         self.contact_timeout_s = contact_timeout_s
+        self.question_timeout_s = question_timeout_s
         self.ledger = get_ledger()
         with self.ledger._lock:
             for stmt in [s for s in DDL.split(";") if s.strip()]:
@@ -159,7 +160,8 @@ class Brain:
             self._answer(thread_id, stripped, event.id)
             return "answer"
         front = await self._classify(thread_id, text, q)
-        if front.intent == "answer" and q:
+        if q and front.intent not in ("new_request", "remember", "status"):
+            # One open question per thread: anything that isn't clearly something else answers it.
             self._answer(thread_id, front.answer or text, event.id)
         elif front.intent == "remember":
             key = re.sub(r"[^a-z0-9_]+", "_", (front.memory_key or "note").lower()).strip("_")[:40]
@@ -229,7 +231,9 @@ class Brain:
                 lines.append("Reply with a number or type an answer.")
             await self.say(plan.thread_id, "\n".join(lines))
             try:
-                return await fut
+                return await asyncio.wait_for(fut, timeout=self.question_timeout_s)
+            except TimeoutError:
+                return ("(no answer from the owner; use your best judgment and state the assumption)", "")
             finally:
                 self._open_q.pop(plan.thread_id, None)
 
@@ -568,8 +572,9 @@ class Brain:
             options = [str(o)[:80] for o in (args.get("options") or [])][:5]
             question = str(args.get("question", ""))[:300]
             answer, event_id = await self.ask_owner(plan, spec.id, key, question, options)
-            self.ledger.put_item(kind="fact", key=f"answer:{key}", body={"question": question, "answer": answer},
-                                 source_event_ids=[event_id], status="active")
+            if event_id:
+                self.ledger.put_item(kind="fact", key=f"answer:{key}", body={"question": question, "answer": answer},
+                                     source_event_ids=[event_id], status="active")
             self._board(plan, "answer", "owner", key=key, body=answer)
             return f"Owner answered: {answer}"
         return f"ERROR: unknown tool {tool}"
@@ -587,7 +592,7 @@ class Brain:
             answer, event_id = await self.ask_owner(
                 plan, job.spec.id, f"approve_text_{contact['name'].lower()}",
                 f"OK to text {contact['name']}: “{text[:400]}”", opts)
-            if answer == opts[2] or answer.lower().startswith(("no", "don")):
+            if not event_id or answer == opts[2] or answer.lower().startswith(("no", "don", "(no answer")):
                 return "Owner declined sending this message."
             if answer == opts[1]:
                 self.ledger.put_item(kind="preference", key=f"allow_message:{contact['handle']}",

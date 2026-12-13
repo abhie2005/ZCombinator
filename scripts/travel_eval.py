@@ -180,7 +180,7 @@ async def main() -> None:
             await brain.on_contact_message(handle, sim["friend_reply"])
         asyncio.create_task(reply())
 
-    brain = Brain(to_owner, to_contact, contact_timeout_s=60)
+    brain = Brain(to_owner, to_contact, contact_timeout_s=60, question_timeout_s=90)
     results = []
     for rnd in range(1, args.rounds + 1):
         for name in args.cases.split(","):
