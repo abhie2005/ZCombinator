@@ -197,7 +197,7 @@ class NotteBrowser:
         if not s.closed:
             return None
         try:
-            replay = await asyncio.to_thread(s.raw.session.replay, timeout=4, poll_interval=1)
+            replay = await asyncio.to_thread(self._client.sessions.replay, s.id, timeout=20, poll_interval=2)
             return _https_url(replay.mp4_url)
         except Exception:
             return None
