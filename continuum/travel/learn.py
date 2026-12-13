@@ -66,8 +66,59 @@ def _trace_summary(trace: dict | None) -> dict | None:
     return {"span_count": len(spans), "spans": out[:80]}
 
 
+def _cost(w: dict, questions: int) -> float:
+    """Lower is better. Same weights everywhere so versions are comparable."""
+    return float(w.get("model_calls", 0)) + float(w.get("steps", 0)) + 3.0 * questions
+
+
+async def _validate_previous(brain, plan, report: dict) -> dict | None:
+    """The playbook this run used (vN) was a candidate. Keep it only if this run was not worse than the run that
+    produced it; otherwise roll back to v(N-1). This is the regression gate for self-improvement."""
+    if plan.playbook_version < 1:
+        return None
+    row = brain.ledger._q1("SELECT source_json FROM t_playbooks WHERE request_type=? AND version=?",
+                           (plan.out.request_type, plan.playbook_version))
+    src = json.loads(row["source_json"]) if row else {}
+    base = src.get("waste")
+    if not base or src.get("rollback_of"):
+        return None
+    before = _cost(base, int(src.get("owner_questions", 0)))
+    after = _cost({"model_calls": report["model_calls"], "steps": report["steps"]}, len(report["owner_questions"]))
+    verdict = {"version": plan.playbook_version, "cost_before": before, "cost_after": after,
+               "kept": after <= before * 1.10}
+    if verdict["kept"]:
+        return verdict
+    prev_lines = []
+    if plan.playbook_version > 1:
+        prev = brain.ledger._q1("SELECT lines_json FROM t_playbooks WHERE request_type=? AND version=?",
+                                (plan.out.request_type, plan.playbook_version - 1))
+        prev_lines = json.loads(prev["lines_json"]) if prev else []
+    _, current = brain.playbook(plan.out.request_type)
+    with brain.ledger.tx() as c:
+        c.execute(
+            "INSERT INTO t_playbooks(request_type,version,lines_json,source_json,created_at) VALUES(?,?,?,?,?)",
+            (plan.out.request_type, current + 1, json.dumps(prev_lines), json.dumps({
+                "rollback_of": plan.playbook_version, "plan_id": plan.id, "trace_id": plan.trace_id,
+                "cost_before": before, "cost_after": after}), now_ms()),
+        )
+    verdict["rolled_back_to"] = current + 1
+    return verdict
+
+
 async def reflect(brain, plan) -> dict | None:
     report = waste_report(brain, plan)
+    verdict = await _validate_previous(brain, plan, report)
+    if verdict is not None and brain.verbose:
+        if verdict["kept"]:
+            await brain.say(plan.thread_id, f"✅ Playbook “{plan.out.request_type}” v{verdict['version']} kept: "
+                            f"cost {verdict['cost_before']:.0f} → {verdict['cost_after']:.0f} "
+                            "(model calls + steps + 3×questions)")
+        else:
+            await brain.say(plan.thread_id, f"↩️ Playbook “{plan.out.request_type}” v{verdict['version']} made this "
+                            f"run worse (cost {verdict['cost_before']:.0f} → {verdict['cost_after']:.0f}); "
+                            f"rolled back as v{verdict['rolled_back_to']}.")
+    if verdict is not None and not verdict["kept"]:
+        return {"verdict": verdict}
     trace = None
     if plan.trace_id and telemetry.enabled():
         try:
@@ -83,7 +134,10 @@ async def reflect(brain, plan) -> dict | None:
     messages = [
         {"role": "system", "content": (
             "You improve a personal travel agent from its own run traces. Write the next PLAYBOOK for this "
-            "request type: <= 8 short imperative lines another run of the same team will follow. Aim at the "
+            "request type: <= 6 short imperative lines another run of the same team will follow. OBJECTIVE: the "
+            "same correct outcome with FEWER agent steps, model calls and owner questions. Prefer removing, "
+            "merging or parallelising work over adding scope; never add research the owner did not ask for; "
+            "the next run is measured and the playbook is rolled back if it costs more. Aim at the "
             "waste you see: questions the owner had to answer (note the answer is now remembered; say which "
             "agent should rely on memory), approvals, failed or repeated tool calls, extra agent round trips, "
             "sequential work that could run in parallel, slow tools. For a browser route that worked, add a "
