@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Continuum — Verifiable Personal Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Critical pre-paint surface to prevent flash before styles.css loads */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #F6F5F1;
+      color: #14161A;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]), html:not([data-theme="light"]) body {
+        background: #0C0E12;
+        color: #F3F5F8;
+      }
+    }
+    .boot-hidden { opacity: 0; }
+  </style>
+  <script>
+    (function () {
+      // Restore saved theme preference immediately before paint
+      try {
+        var savedTheme = localStorage.getItem('continuum_theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+
+      // Determine asset base: relative when opened as index.html or ?mock=1 on static server, /ui/ when served at / by FastAPI
+      var params = new URLSearchParams(window.location.search);
+      var isMock = params.get('mock') === '1';
+      var isHtmlFile = /\.html$/i.test(window.location.pathname);
+      var base = (isHtmlFile || (isMock && window.location.pathname === '/' && window.location.port === '8765')) ? './' : '/ui/';
+      window.__CONTINUUM_MOCK = isMock;
+      window.__CONTINUUM_ASSET_BASE = base;
+
+      function loadStyles(href, fallbackHref) {
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        if (fallbackHref) {
+          link.onerror = function () {
+            window.__CONTINUUM_ASSET_BASE = fallbackHref.replace('styles.css', '');
+            link.onerror = null;
+            link.href = fallbackHref;
+          };
+        }
+        document.head.appendChild(link);
+      }
+
+      var fallback = base === '/ui/' ? './styles.css' : '/ui/styles.css';
+      loadStyles(base + 'styles.css', fallback);
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="app-root">
+    <div class="boot-screen" aria-busy="true">
+      <div class="boot-spinner" aria-hidden="true"></div>
+      <p class="boot-label">Connecting to Continuum…</p>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      function loadScript(src, fallbackSrc, onload) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = onload || null;
+        if (fallbackSrc) {
+          s.onerror = function () {
+            loadScript(fallbackSrc, null, onload);
+          };
+        }
+        document.body.appendChild(s);
+      }
+
+      var base = window.__CONTINUUM_ASSET_BASE || '/ui/';
+      var alt = base === '/ui/' ? './' : '/ui/';
+      if (window.__CONTINUUM_MOCK) {
+        loadScript(base + 'mock.js', alt + 'mock.js', function () {
+          loadScript(base + 'app.js', alt + 'app.js');
+        });
+      } else {
+        loadScript(base + 'app.js', alt + 'app.js');
+      }
+    })();
+  </script>
+</body>
+</html>
