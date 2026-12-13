@@ -151,14 +151,17 @@ def up(mode: str, recreate: bool) -> None:
         t0 = time.time()
         blob = code_tarball()
         # Playwright's bundled Node driver (used over Notte CDP) needs libatomic, absent from python:3.12-slim.
-        sh(m, "command -v apt-get >/dev/null && (dpkg -s libatomic1 >/dev/null 2>&1 || "
-              "(apt-get update -qq && apt-get install -y -qq --no-install-recommends libatomic1 >/dev/null)) || true", 600)
+        # procps: the slim image has no ps/pkill, so without it the restart below silently keeps the OLD server.
+        sh(m, "command -v apt-get >/dev/null && ( (dpkg -s libatomic1 && dpkg -s procps) >/dev/null 2>&1 || "
+              "(apt-get update -qq && apt-get install -y -qq --no-install-recommends libatomic1 procps >/dev/null))", 600)
         sh(m, "mkdir -p /app /var/lib/continuum && rm -rf /app/continuum /app/verticals")
         m.write_file("/app/code.tgz", blob)
         sh(m, "cd /app && tar xzf code.tgz && pip install -q --root-user-action=ignore -r requirements.txt "
               "&& pip install -q --root-user-action=ignore --no-deps .", timeout=900)
         print(f"code installed in {time.time() - t0:.0f}s")
-        sh(m, "pkill -f 'uvicorn continuum.main' || true")
+        sh(m, "pkill -f 'uvicorn continuum.main'; for i in $(seq 1 20); do pgrep -f 'uvicorn continuum.main' >/dev/null || break; sleep 0.5; done; "
+              "pgrep -f 'uvicorn continuum.main' >/dev/null && pkill -9 -f 'uvicorn continuum.main'; true")
+        rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
         env_prefix = " ".join(f"{k}='{v}'" for k, v in vm_env.items() if "'" not in v)
         m.exec(["sh", "-lc", f"cd /app && {env_prefix} nohup python -m uvicorn continuum.main:app --host 0.0.0.0 "
                 f"--port {PORT} --proxy-headers --forwarded-allow-ips='*' > /var/lib/continuum/server.log 2>&1 &"],
@@ -172,6 +175,13 @@ def up(mode: str, recreate: bool) -> None:
         else:
             print(sh(m, "tail -50 /var/lib/continuum/server.log"))
             sys.exit("server did not come up")
+        time.sleep(1)
+        log_tail = sh(m, "tail -30 /var/lib/continuum/server.log; echo; pgrep -fc 'uvicorn continuum.main' || true")
+        if "address already in use" in log_tail.lower() or "Application startup complete" not in log_tail:
+            print(log_tail)
+            sys.exit("restart failed: the previous server is still serving the old code")
+        sh(m, f"echo {rev} > /var/lib/continuum/build.txt")
+        print(f"serving commit {rev} (server processes: {log_tail.strip().splitlines()[-1]})")
     url = make_public(env, m)
     print(f"PUBLIC URL: {url}")
     # AC15: the VM must see a placeholder, never the real key. Never print the value itself.
