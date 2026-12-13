@@ -592,8 +592,10 @@ class Brain:
             answer, event_id = await self.ask_owner(
                 plan, job.spec.id, f"approve_text_{contact['name'].lower()}",
                 f"OK to text {contact['name']}: “{text[:400]}”", opts)
-            if not event_id or answer == opts[2] or answer.lower().startswith(("no", "don", "(no answer")):
-                return "Owner declined sending this message."
+            approved = answer in (opts[0], opts[1]) or bool(
+                re.fullmatch(r"\s*(y|yes|yep|yeah|ok|okay|sure|send( it)?|go ahead)[.! ]*", answer, re.I))
+            if not event_id or not approved:
+                return "Owner did not approve sending this message; it was not sent."
             if answer == opts[1]:
                 self.ledger.put_item(kind="preference", key=f"allow_message:{contact['handle']}",
                                      body={"name": contact["name"], "scope": "coordinating plans"},
