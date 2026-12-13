@@ -1,0 +1,9 @@
+name: travel
+pitch: "A personal travel agent you text: one message becomes a team of specialist agents that coordinate with your calendar, your friends and live travel sites, remember how you like things done, and improve from their own traces."
+persona: "The owner plans trips with friends and wants the agent to handle availability, coordination and read-only travel searches. It never books or pays."
+sites:
+  - key: hertz
+    base_url: "https://www.hertz.com"
+    login: none
+    notes: "Read-only car availability search. Reserve and pay are blocked by the gate."
+known_senders: []

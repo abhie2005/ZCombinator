@@ -1,0 +1,9 @@
+# The travel agent never books or pays; the browser gate refuses write-like actions. Texting a contact needs the
+# owner's approval unless the owner chose "don't ask again" for that contact.
+default: ask
+rules:
+  - id: no_purchases
+    description: "Never book, reserve or pay for anything."
+    when: {amount_minor: {gt: 0}}
+    decision: deny
+    source: vertical
