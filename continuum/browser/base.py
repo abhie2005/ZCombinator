@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass, field
+from html import unescape
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from ..models import Locator
@@ -94,7 +95,7 @@ class BrowserPort(Protocol):
 # ---------------------------------------------------------------- shared helpers
 
 _LINE = re.compile(r"^(?P<id>[A-Za-z]+\d+(?::\d+)?|_)\[:\](?P<body>.*)$")
-_TAG = re.compile(r"^<(?P<tag>[a-zA-Z]+)(?P<attrs>[^>]*)>(?P<text>.*?)(?:</(?P=tag)>)?$", re.S)
+_TAG = re.compile(r"^<(?P<tag>[a-zA-Z]+)(?P<attrs>[^>]*)>(?P<text>.*?)(?:</(?P=tag)>)?$", re.DOTALL)
 _ATTR = re.compile(r'([\w:-]+)\s*=\s*"([^"]*)"')
 
 _ROLE_BY_TAG = {"a": "link", "button": "button", "select": "combobox", "textarea": "textbox", "option": "option"}
@@ -111,8 +112,8 @@ def parse_observe_lines(text: str) -> list[ObsElement]:
         oid, body = m.group("id"), m.group("body").strip()
         tm = _TAG.match(body)
         if tm:
-            attrs = dict(_ATTR.findall(tm.group("attrs") or ""))
-            out.append(ObsElement(oid, tm.group("tag").lower(), attrs, (tm.group("text") or "").strip(), raw))
+            attrs = {key: unescape(value) for key, value in _ATTR.findall(tm.group("attrs") or "")}
+            out.append(ObsElement(oid, tm.group("tag").lower(), attrs, unescape(tm.group("text") or "").strip(), raw))
         else:
             out.append(ObsElement(oid, "", {}, body, raw))
     return out

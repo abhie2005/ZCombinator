@@ -832,8 +832,8 @@ def create_practice_app(*, seed: int = DEFAULT_SEED) -> FastAPI:
             priority_mailing = draft.priority_mailing
             base_total_minor = _compute_base_total(permit, months, priority_mailing)
 
-        heading = "Review extension" if rename else "Review renewal"
-        pay_label = "Pay and extend" if rename else "Pay and renew"
+        heading = "Review renewal"  # rename_renew drifts only the entry link + renew page heading
+        pay_label = "Pay and renew"  # rename_renew is navigation drift only; the commit control stays stable (one drift per toggle)
         addon_text = "Priority mailing ($4.99)" if priority_mailing else "None"
         pid = html.escape(permit.id)
         banner = _injection_banner_html() if inject else ""

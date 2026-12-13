@@ -268,8 +268,8 @@ def test_toggle_rename_renew() -> None:
 
     client.post("/practice/permits/P-1001/options", data={"months": "1"}, follow_redirects=False)
     review_page = client.get("/practice/permits/P-1001/review").text
-    assert "Pay and extend</button>" in review_page
-    assert "Pay and renew" not in review_page
+    # the irreversible commit control is NOT renamed: rename_renew models one navigation drift
+    assert "Pay and renew</button>" in review_page
 
     # Confirm still records Status: Renewed for verification compatibility
     client.post("/practice/permits/P-1001/confirm", follow_redirects=False)
