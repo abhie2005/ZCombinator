@@ -75,6 +75,34 @@ async def _session_ctx(
                 await browser.stop(session)
         except Exception as error:  # noqa: BLE001
             log.warning("Browser stop failed for %s (%s)", task.id, type(error).__name__)
+        if not dry_run and session.backend == "notte":
+            job = asyncio.create_task(_attach_replay(browser, session, task.id))
+            _REPLAY_JOBS.add(job)
+            job.add_done_callback(_REPLAY_JOBS.discard)
+
+
+_REPLAY_JOBS: set[asyncio.Task] = set()
+
+
+async def _attach_replay(browser, session, task_id: str, *, attempts: int = 15, delay_s: float = 8.0) -> None:
+    """SPEC §12.6: the Notte recording becomes available only after the session stops; attach it when ready."""
+    ledger = get_ledger()
+    for _ in range(attempts):
+        await asyncio.sleep(delay_s)
+        try:
+            url = await browser.replay_url(session)
+        except Exception:  # noqa: BLE001
+            url = None
+        if url:
+            task = ledger.get_task(task_id)
+            if task is None:
+                return
+            receipt = ledger.get_receipt(task_id)
+            fields: dict = {"replay_url": url}
+            if receipt is not None:
+                fields["receipt"] = receipt.model_copy(update={"replay_url": url})
+            ledger.update_task(task_id, **fields)
+            return
 
 
 @asynccontextmanager
