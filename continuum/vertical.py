@@ -50,7 +50,7 @@ class Vertical(BaseModel):
 
     def eval_cases(self) -> list[dict[str, Any]]:
         p = self.dir / "eval_cases.yaml"
-        return yaml.safe_load(p.read_text()) or [] if p.exists() else []
+        return (yaml.safe_load(p.read_text()) or []) if p.exists() else []
 
     def copy(self) -> str:
         p = self.dir / "copy.md"

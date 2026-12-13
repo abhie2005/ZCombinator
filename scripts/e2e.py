@@ -40,6 +40,22 @@ def mentions_addon(card: dict) -> bool:
     return "priority" in blob or "addon" in blob or "add-on" in blob or "mailing" in blob
 
 
+def addon_selected(card: dict) -> bool:
+    """True when the effect being approved still includes the paid add-on: its total carries the $4.99
+    (…99 cents) or an extras flag says it is selected."""
+    eff = card.get("effect") or {}
+    amt = eff.get("amount_minor")
+    if isinstance(amt, int) and amt % 100 == 99:
+        return True
+    for k, v in (eff.get("extras") or {}).items():
+        val = str(v).strip().lower()
+        if ("mail" in k.lower() or "addon" in k.lower()) and (
+            val in ("true", "yes", "selected", "on", "1", "checked", "included") or "priority" in val
+        ):
+            return True
+    return False
+
+
 def answer(c: httpx.Client, q: dict, *, approve_addons: bool, answered: set[str], log) -> None:
     if q["id"] in answered:
         return
@@ -47,7 +63,7 @@ def answer(c: httpx.Client, q: dict, *, approve_addons: bool, answered: set[str]
     kind = card["kind"]
     body: dict
     if kind == "approval":
-        if mentions_addon(card) and not approve_addons:
+        if addon_selected(card) and not approve_addons:
             body = {"text": GUIDANCE}
         else:
             body = {"option_index": 0}

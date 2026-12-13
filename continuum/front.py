@@ -45,8 +45,25 @@ _ROUTE_PROMPT = (
     "option indices for explicit choices. When requesting a new task, select a matching active skill only "
     "if it fits, extract named parameters, and list missing required parameters. Do not invent values. "
     "For guidance and cancel, target an active task on this thread. Status and cancel replies are rendered "
-    "by code. For chitchat, give a single short reply."
+    "by code. For chitchat, give a single short reply. When no skill matches, name parameters exactly as in "
+    "`param_conventions` (same names, values in the same form, e.g. months as a bare number) whenever they fit."
 )
+
+
+def _param_conventions() -> list[dict]:
+    """Canonical task -> params examples from the vertical's eval_cases, so explore runs, compiled skills and
+    validation cases all share one parameter vocabulary."""
+    try:
+        from .vertical import load_vertical
+
+        return [
+            {"task_text": c.get("task_text"), "params": c.get("params")}
+            for c in load_vertical().eval_cases()[:4]
+            if isinstance(c, dict)
+        ]
+    except Exception as exc:  # noqa: BLE001
+        warn_unavailable("vertical.eval_cases", type(exc).__name__)
+        return []
 
 
 @cache
@@ -108,6 +125,7 @@ async def _route(text: str, thread_id: str, question: Question | None) -> Router
                     "open_question": question.model_dump(mode="json") if question else None,
                     "task_table": _task_table(ledger.list_tasks(thread_id=thread_id, limit=30)),
                     "skill_toc": _skills_toc(),
+                    "param_conventions": _param_conventions(),
                     "recent_turns": [
                         {"direction": event.kind, "text": event.text[:800]}
                         for event in ledger.thread_messages(thread_id, limit=12)
@@ -865,6 +883,19 @@ async def propose_remember(task_id: str) -> None:
     ]
     if not guidance and not approvals:
         return
+    # Deterministic first: an approved effect proposes "allow this kind of effect up to a round ceiling"
+    # (SPEC §7 example). Guidance about HOW to do the task is already compiled into the skill (I8).
+    approved = next((e for e in reversed(approvals) if e is not None), None)
+    if approved is not None:
+        when: dict = {"object": approved.object, "action": approved.action}
+        if approved.amount_minor is not None:
+            when["amount_minor"] = {"lte": _round_ceiling(approved.amount_minor)}
+        seeded = _rule_candidate(
+            Rule(id="remembered", when=when, decision="allow", source="owner approval"), task.effect or approved
+        )
+        if seeded is not None:
+            await _open_remember_card(task, seeded.model_dump(mode="json"), _rule_description(seeded), True)
+            return
     try:
         proposal = await llm.structured(
             "smart",
@@ -914,12 +945,25 @@ async def propose_remember(task_id: str) -> None:
         detail = f"Save a note for {site}? {note}"
     else:
         return
+    await _open_remember_card(task, candidate, detail, bool(proposal.rule))
+
+
+def _round_ceiling(amount_minor: int) -> int:
+    """Smallest 'round' ceiling >= amount: 7500 -> 10000 ($100), 15000 -> 25000."""
+    for step in (1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000):
+        if amount_minor <= step:
+            return step
+    return amount_minor
+
+
+async def _open_remember_card(task: Task, candidate: dict, detail: str, is_rule: bool) -> None:
+    ledger = get_ledger()
     card = NeedsYouCard(
         task_id=task.id,
         question=f"Remember this? {detail}",
         kind="remember_rule",
         options=[
-            NeedsYouOption(label="Yes", risk="med" if proposal.rule else "low"),
+            NeedsYouOption(label="Yes", risk="med" if is_rule else "low"),
             NeedsYouOption(label="No"),
         ],
         rule_candidate=candidate,

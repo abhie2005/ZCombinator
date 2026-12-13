@@ -714,6 +714,7 @@ def create_practice_app(*, seed: int = DEFAULT_SEED) -> FastAPI:
         with state.lock:
             permit = state.permits.get(permit_id)
             rename = state.config.rename_renew
+            last_record = next((c for c in reversed(state.confirmations) if c.permit_id == permit_id), None)
         if permit is None:
             raise HTTPException(status_code=404, detail="Permit not found")
 
@@ -724,6 +725,8 @@ def create_practice_app(*, seed: int = DEFAULT_SEED) -> FastAPI:
             if permit.last_confirmation
             else ""
         )
+        if last_record is not None:
+            last_conf_item += f"<li>Last payment: {_fmt_money(last_record.amount_minor)}</li>"
         body = (
             '<section class="card">'
             f"<h1>Permit {pid}</h1>"

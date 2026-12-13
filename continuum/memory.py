@@ -89,7 +89,9 @@ Before a write, describe its effect completely, including the actual total and e
 add-on in effect.extras. Ask before changing a preselected option the owner did not mention. Ask a focused
 guidance question if the goal, option, or amount is ambiguous. Once guidance settles a choice, carry it out.
 Use commit only for the final irreversible action and supply an independent VerifySpec, usually the detail
-page that shows the new state and confirmation. Use done only for a read-only result with answer, exact quote
+page that shows the new state and confirmation. In VerifySpec.expect_text list only short durable facts that
+page will show after success (the object id and its new status word, e.g. "Renewed"); put the confirmation
+format in confirmation_regex (e.g. "CONF-[A-Z0-9]{6}") instead of guessing amounts or dates. Use done only for a read-only result with answer, exact quote
 and VerifySpec. During repair, use the checkpoint as the stopping condition: url: specifies a substring of
 the current URL, and plain text must appear on the current page. If there is no checkpoint, use done once the
 step intent is satisfied. Never propose a commit during repair."""

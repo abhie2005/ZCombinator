@@ -496,8 +496,9 @@ def _case_list(spec: SkillSpec) -> list[_Case]:
             for key in ("site", "object", "action")
         )):
             continue
-        if not raw.get("skill") and not expected and not set(spec.params.get("required", [])) <= params.keys():
-            continue
+        declared = set((spec.params or {}).get("properties", {}))
+        if not set(spec.params.get("required", [])) <= params.keys() or (declared and not params.keys() <= declared):
+            continue  # this example uses a different parameter vocabulary; it cannot exercise this skill
         label = raw.get("name") or f"eval_{index}"
         cases.append(_Case(label, params, raw.get("task_text") or spec.trigger, expected))
     return cases
