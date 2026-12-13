@@ -1,0 +1,8 @@
+# SPEC §13. deny beats allow beats default.
+default: ask
+rules:
+  - id: hard_cap_500
+    description: "Never pay more than $500 in one action."
+    when: {amount_minor: {gt: 50000}}
+    decision: deny
+    source: vertical

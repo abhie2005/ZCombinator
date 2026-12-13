@@ -1,0 +1,7 @@
+# Used by learner dry-run validation (§16D) and evals (§17). Params must match the skill's params schema.
+- task_text: "Renew parking permit P-1002 for 6 months"
+  params: {permit_id: "P-1002", months: 6}
+  expected_effect: {site: demo-city-permits, object: permit, object_id: "P-1002", action: renew}
+- task_text: "Renew parking permit P-1003 for 1 month"
+  params: {permit_id: "P-1003", months: 1}
+  expected_effect: {site: demo-city-permits, object: permit, object_id: "P-1003", action: renew}

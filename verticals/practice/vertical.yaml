@@ -1,0 +1,14 @@
+name: practice
+pitch: "Renews your Demo City parking permits end to end, proves it, and learns your rules after one guided run."
+persona: "The owner holds several Demo City parking permits and renews them every few months."
+sites:
+  - key: demo-city-permits
+    base_url: "{app_base}/practice"
+    login: site_vault
+    notes: "Fictional deterministic practice site served by this app at /practice. Login: Email + Password, then 'Sign in'."
+known_senders: []
+# Fictional practice-site credentials (NOT real secrets). Seeded into the site vault on first use.
+site_vault_defaults:
+  demo-city-permits:
+    email: owner@demo.city
+    password: practice-pass
