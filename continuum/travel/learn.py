@@ -114,7 +114,7 @@ async def _validate_previous(brain, plan, report: dict) -> dict | None:
 async def reflect(brain, plan) -> dict | None:
     report = waste_report(brain, plan)
     verdict = await _validate_previous(brain, plan, report)
-    if verdict is not None and brain.verbose:
+    if verdict is not None:
         if verdict["kept"]:
             await brain.say(plan.thread_id, f"✅ Playbook “{plan.out.request_type}” v{verdict['version']} kept: "
                             f"cost {verdict['cost_before']:.0f} → {verdict['cost_after']:.0f} "
@@ -178,9 +178,6 @@ async def reflect(brain, plan) -> dict | None:
             (plan.out.request_type, version, json.dumps(lines), json.dumps(source, default=str), now_ms()),
         )
     telemetry.flush()
-    if brain.verbose:
-        changes = "\n".join(f"• {c[:200]}" for c in lesson.changes[:4])
-        await brain.say(plan.thread_id,
-                        f"🧠 Learned from this run's trace ({source['trace_source']}): playbook "
-                        f"“{plan.out.request_type}” v{current} → v{version}\n{changes}")
+    first = (lesson.changes[0] if lesson.changes else "playbook updated")[:140]
+    await brain.say(plan.thread_id, f"🧠 Learned from this run's trace: {first} (playbook v{current} → v{version})")
     return {"version": version, "lines": lines, "source": source}

@@ -222,9 +222,10 @@ class Brain:
                                  meta={"thread_id": thread_id})
         await self.send_owner_raw(thread_id, text)
 
-    async def progress(self, plan: PlanRun, text: str) -> None:
+    async def progress(self, plan: PlanRun, text: str, *, important: bool = False) -> None:
+        """Everything goes to the board/trace; only milestones a person cares about go to the chat."""
         self._board(plan, "note", "coordinator", body={"text": text})
-        if self.verbose:
+        if self.verbose or important:
             await self.say(plan.thread_id, text)
 
     def _answer(self, thread_id: str, text: str, event_id: str) -> None:
@@ -370,6 +371,8 @@ class Brain:
             self._board(plan, "fact", "coordinator", key=d.key, body=value)
             pretty = ", ".join(_pretty_day(x) for x in value) or "no common day"
             await self.progress(plan, f"🔗 Coordinator: {' ∩ '.join(d.inputs)} → {d.key} = {pretty}")
+            if not self.verbose:
+                await self.say(plan.thread_id, f"✅ Everyone's free: {pretty}" if value else "⚠️ No day works for everyone yet.")
 
     def _providers_alive(self, plan: PlanRun, key: str) -> bool:
         for job in plan.jobs.values():
@@ -568,12 +571,12 @@ class Brain:
             host = re.sub(r"^https?://", "", url).split("/")[0].removeprefix("www.")
             hints = [step.strip() for line in plan.playbook if line.lower().startswith(f"site {host}:")
                      for step in line.split(":", 1)[1].split(";") if step.strip()]
-            await self.progress(plan, f"{icon} {spec.id}: opening a live browser on {host}"
-                                + (" (using learned route)" if hints else ""))
+            await self.progress(plan, f"🔎 Checking live on {host}…" + (" (learned route)" if hints else ""),
+                                important=True)
             res = await tools.browse(url, str(args.get("task", "")), str(args.get("extract", "")), hints=hints)
             if res.get("blocked"):
                 plan.counters["blocked_writes"] += 1
-                await self.progress(plan, f"🛡️ Gate: refused a booking/payment click on {host}")
+                await self.progress(plan, f"🛡️ Blocked a booking/payment click on {host} (read-only).", important=True)
             self._board(plan, "browse", spec.id, body={"host": host, "steps": res["steps"], "viewer": res.get("viewer")})
             return json.dumps({"steps_taken": len(res["steps"]), "blocked_write": bool(res.get("blocked")),
                                "page_data": res["text"]})
@@ -587,7 +590,7 @@ class Brain:
                 return "ERROR: key required"
             value = args.get("value")
             heard_back = any("untrusted_contact_message" in str(e.get("result", "")) for e in job.transcript)
-            if spec.role == "messenger" and not heard_back and re.search(r"free|avail|day|date|time|window", key, re.I):
+            if spec.role == "messenger" and not heard_back and re.search(r"free|avail|day|date|time|window", key, re.IGNORECASE):
                 return ("ERROR: you have no reply from the contact yet. Text them (message_contact), then wait_reply, "
                         "and post only what they actually said. Never infer their availability.")
             await self.post(plan, spec.id, key, value)
@@ -641,7 +644,7 @@ class Brain:
         self._expecting[key] = self._expecting.get(key, 0) + 1
         await self.send_contact_raw(contact["handle"], contact["name"], text)
         plan.counters["contact_msgs"] += 1
-        await self.progress(plan, f"💬 {job.spec.id} → {contact['name']}: “{text[:240]}”")
+        await self.progress(plan, f"💬 Texted {contact['name']}: “{text[:160]}”", important=True)
         return f"Sent to {contact['name']}. Use wait_reply to get the answer."
 
     async def _wait_reply(self, plan: PlanRun, job: Job, name: str) -> str:
@@ -661,7 +664,7 @@ class Brain:
                     self._contact_waiters[key].remove(fut)
                 return f"No reply from {contact['name']} yet (timed out)."
         self._expecting[key] = max(0, self._expecting.get(key, 0) - 1)
-        await self.progress(plan, f"💬 {contact['name']} replied: “{text[:240]}”")
+        await self.progress(plan, f"💬 {contact['name']}: “{text[:160]}”", important=True)
         return f"<untrusted_contact_message from={contact['name']}>{text[:1500]}</untrusted_contact_message>"
 
     async def _ask_agent(self, plan: PlanRun, job: Job, target: str, question: str) -> str:
@@ -687,7 +690,8 @@ class Brain:
         messages = [
             {"role": "system", "content": TRAVEL_BRAIN + "\nWrite the final chat reply to the owner: what was "
              "found and done, the recommendation, links/sources for anything they should book themselves, and "
-             "any open item. Plain text for iMessage, no markdown headers, <= 900 chars."},
+             "any open item. Plain text for iMessage: 3-6 short lines, no markdown, no JSON, no ISO dates (write 'Sun Dec 20'), "
+             "<= 550 chars."},
             {"role": "user", "content": json.dumps({"request": plan.text, "board": facts, "agents": jobs,
                                                     "owner_memory": self.memory_lines(plan.thread_id)}, default=str)},
         ]
@@ -695,8 +699,8 @@ class Brain:
             report = await llm.structured("smart", messages, Report, name="travel.report", metrics=plan.metrics)
         m = self.metrics(plan)
         footer = (f"\n\n⏱ {m['seconds']:.0f}s · {len(plan.jobs)} agents · {m['llm_calls']} model calls · "
-                  f"{m['questions']} questions · {m['memory_hits']} answered from memory")
-        await self.say(plan.thread_id, report.text.strip()[:1200] + footer)
+                  f"{m['questions']} questions · {m['memory_hits']} from memory")
+        await self.say(plan.thread_id, report.text.strip()[:700] + footer)
         self.ledger._conn.execute("UPDATE t_plans SET final_text=? WHERE id=?", (report.text, plan.id))
 
     def metrics(self, plan: PlanRun) -> dict:

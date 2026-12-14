@@ -52,7 +52,7 @@ async def _photon_contact(handle: str, name: str, text: str) -> None:
 def get_brain() -> Brain:
     global _brain
     if _brain is None:
-        _brain = Brain(_photon_owner, _photon_contact)
+        _brain = Brain(_photon_owner, _photon_contact, verbose=False)
     return _brain
 
 

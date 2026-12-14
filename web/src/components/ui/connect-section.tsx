@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { ArrowUpRight, Check, Copy } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { AgentJoinForm, type AgentJoinFormProps } from '@/components/ui/agent-join-form'
 import { TRAVEL_PITCH, type Channel } from '@/lib/channels'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
   {
     n: '01',
-    title: 'Scan, or tap the button',
-    body: 'A thread opens with ZCombinator. Nothing to install, no account to make.',
+    title: 'Get your agent number',
+    body: 'Enter your phone number, then scan the code or open your messaging app.',
   },
   {
     n: '02',
@@ -68,9 +69,13 @@ function ChannelChip({
 
 export function ConnectSection({
   channels,
+  joinForm,
+  message,
   className,
 }: {
   channels: Channel[]
+  joinForm?: AgentJoinFormProps
+  message?: string
   className?: string
 }) {
   const [activeId, setActiveId] = useState<string>()
@@ -105,7 +110,7 @@ export function ConnectSection({
             id="connect-heading"
             className="serif-display mt-4 text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.02] text-ink"
           >
-            Scan once.
+            Get your agent number.
             <br />
             Then just text it.
           </h2>
@@ -114,77 +119,82 @@ export function ConnectSection({
           </p>
         </div>
 
-        {channel && Icon ? (
-          <div className="mt-10 overflow-hidden rounded-[32px] border border-hairline bg-paper-3 sm:mt-12 sm:rounded-[38px]">
-            <div className="grid gap-px bg-hairline lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
-              {/* QR panel */}
-              <div className="min-w-0 bg-paper-3 p-6 sm:p-8">
-                <div className="mx-auto w-full max-w-[380px]">
-                  <div className="rounded-[26px] bg-white p-5 shadow-[0_24px_60px_-40px_rgba(30,50,70,0.5)] sm:p-6">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="grid size-7 shrink-0 place-items-center rounded-lg text-white"
-                        style={{ background: channel.accent }}
-                      >
-                        <Icon className="size-[15px]" />
-                      </span>
-                      <span className="text-[13px] font-medium tracking-[-0.02em] text-ink">
-                        {channel.name}
-                      </span>
-                    </div>
-
-                    <div className="mt-4">
-                      <QRCodeSVG
-                        value={channel.href}
-                        title={`${channel.name} QR code`}
-                        marginSize={4}
-                        className="h-auto w-full"
-                      />
-                    </div>
-
-                    <p className="mt-4 font-mono text-[12px] tracking-[-0.01em] text-ink-2">
-                      {channel.handle}
-                    </p>
-                    <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">{channel.scanHint}</p>
+        <div className="mt-10 overflow-hidden rounded-[32px] border border-hairline bg-paper-3 sm:mt-12 sm:rounded-[38px]">
+          <div className="grid gap-px bg-hairline lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+            {/* QR panel */}
+            <div className="min-w-0 bg-paper-3 p-6 sm:p-8">
+              <div className="mx-auto grid w-full max-w-[380px] gap-5">
+                {joinForm && <AgentJoinForm {...joinForm} />}
+                {message && <p role="status" className="text-sm text-ink-2">{message}</p>}
+                {channel && Icon && (
+                  <>                  <div className="rounded-[26px] bg-white p-5 shadow-[0_24px_60px_-40px_rgba(30,50,70,0.5)] sm:p-6">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="grid size-7 shrink-0 place-items-center rounded-lg text-white"
+                      style={{ background: channel.accent }}
+                    >
+                      <Icon className="size-[15px]" />
+                    </span>
+                    <span className="text-[13px] font-medium tracking-[-0.02em] text-ink">
+                      {channel.name}
+                    </span>
                   </div>
 
-                  {/* channel switcher — WhatsApp first, the rest right under it */}
-                  <div
-                    className="mt-5 flex items-stretch gap-0.5 rounded-[20px] bg-paper-2 p-1.5 sm:gap-1"
-                    role="group"
-                    aria-label="Choose a channel"
-                  >
-                    {channels.map((c) => (
-                      <ChannelChip
-                        key={c.id}
-                        channel={c}
-                        active={c.id === channel.id}
-                        onSelect={() => {
-                          setActiveId(c.id)
-                          setCopied(false)
-                        }}
-                      />
-                    ))}
+                  <div className="mt-4">
+                    <QRCodeSVG
+                      value={channel.href}
+                      title={`${channel.name} QR code`}
+                      marginSize={4}
+                      className="h-auto w-full"
+                    />
                   </div>
+
+                  <p className="mt-4 font-mono text-[12px] tracking-[-0.01em] text-ink-2">
+                    {channel.handle}
+                  </p>
+                  <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">{channel.scanHint}</p>
                 </div>
-              </div>
 
-              {/* steps + actions */}
-              <div className="flex min-w-0 flex-col bg-paper-3 p-6 sm:p-8 lg:p-10">
-                <ol className="space-y-7">
-                  {STEPS.map((s) => (
-                    <li key={s.n} className="flex gap-4">
-                      <span className="mt-[3px] font-mono text-[11px] text-ink-4">{s.n}</span>
-                      <div className="min-w-0">
-                        <h3 className="text-[15px] font-medium tracking-[-0.02em] text-ink">
-                          {s.title}
-                        </h3>
-                        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{s.body}</p>
-                      </div>
-                    </li>
+                {/* channel switcher — WhatsApp first, the rest right under it */}
+                <div
+                  className="flex items-stretch gap-0.5 rounded-[20px] bg-paper-2 p-1.5 sm:gap-1"
+                  role="group"
+                  aria-label="Choose a channel"
+                >
+                  {channels.map((c) => (
+                    <ChannelChip
+                      key={c.id}
+                      channel={c}
+                      active={c.id === channel.id}
+                      onSelect={() => {
+                        setActiveId(c.id)
+                        setCopied(false)
+                      }}
+                    />
                   ))}
-                </ol>
+                </div>
+                  </>
+                )}
+              </div>
+            </div>
 
+            {/* steps + actions */}
+            <div className="flex min-w-0 flex-col bg-paper-3 p-6 sm:p-8 lg:p-10">
+              <ol className="space-y-7">
+                {STEPS.map((s) => (
+                  <li key={s.n} className="flex gap-4">
+                    <span className="mt-[3px] font-mono text-[11px] text-ink-4">{s.n}</span>
+                    <div className="min-w-0">
+                      <h3 className="text-[15px] font-medium tracking-[-0.02em] text-ink">
+                        {s.title}
+                      </h3>
+                      <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              {channel && (
                 <div className="mt-8 flex flex-wrap items-center gap-2.5">
                   <a
                     href={channel.href}
@@ -206,12 +216,10 @@ export function ConnectSection({
                     {copied ? 'Copied' : 'Copy handle'}
                   </button>
                 </div>
-              </div>
+              )}
             </div>
           </div>
-        ) : (
-          <p className="mt-10" role="status">Coming online…</p>
-        )}
+        </div>
       </div>
     </section>
   )
