@@ -20,10 +20,16 @@ from .brain import Brain
 _brain: Brain | None = None
 
 
+def _key(handle: str) -> str:
+    from ..channels.photon import norm_handle
+
+    return norm_handle(handle)
+
+
 def remember_space(handle: str, space_id: str, reply_meta: dict | None) -> None:
     ledger = get_ledger()
     if handle:
-        ledger.kv_set(f"photon_space:{handle.lower()}", space_id)
+        ledger.kv_set(f"photon_space:{_key(handle)}", space_id)
     if reply_meta:
         ledger.kv_set(f"photon_reply:photon:{space_id}", json.dumps(reply_meta))
 
@@ -37,7 +43,7 @@ async def _photon_owner(thread_id: str, text: str) -> None:
 async def _photon_contact(handle: str, name: str, text: str) -> None:
     from ..channels.photon import get_photon_channel
 
-    space = get_ledger().kv_get(f"photon_space:{handle.lower()}")
+    space = get_ledger().kv_get(f"photon_space:{_key(handle)}")
     if not space:
         raise LookupError(f"{name} has not texted the agent yet, so there is no conversation to reply in.")
     await get_photon_channel().send(space, text, new_id("e"))
