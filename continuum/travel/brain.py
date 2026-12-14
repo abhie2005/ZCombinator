@@ -307,7 +307,8 @@ class Brain:
         return None
 
     def contact_by_handle(self, handle: str) -> dict | None:
-        norm = lambda h: re.sub(r"[^0-9a-z@.+]", "", h.lower())
+        from ..channels.photon import norm_handle as norm  # same rule as owner matching
+
         for c in self.contacts():
             if norm(c["handle"]) == norm(handle):
                 return c
