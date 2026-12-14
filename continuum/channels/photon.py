@@ -18,6 +18,19 @@ API_BASE = "https://api.photon.codes"
 API_VERSION = "2026-07-01"
 
 
+def norm_handle(value: str) -> str:
+    """Compare handles across formats: '+1 (415) 555-0199', '14155550199', 'whatsapp:+14155550199'."""
+    value = (value or "").strip().lower().removeprefix("whatsapp:").removeprefix("tel:")
+    if "@" in value:
+        return value
+    digits = "".join(ch for ch in value if ch.isdigit())
+    return digits[-10:] if len(digits) >= 10 else digits
+
+
+def is_owner_handle(value: str) -> bool:
+    return norm_handle(value) in {norm_handle(h) for h in get_settings().owner_handles if h.strip()}
+
+
 def _mapping(value: Any) -> dict:
     return value if isinstance(value, dict) else {}
 
@@ -81,6 +94,7 @@ class PhotonChannel:
             seq = _mapping(metadata).get("seq")
             if type(seq) is not int or seq <= int(ledger.kv_get("photon_seq", "0")):
                 return
+            print(f"photon delivery seq={seq} type={_mapping(event).get('type')}", flush=True)
             if _mapping(event).get("type") == "message.received":
                 message = _mapping(_mapping(event.get("data")).get("object"))
                 sent_by = _mapping(message.get("sentBy"))
@@ -102,7 +116,9 @@ class PhotonChannel:
                         from ..travel import connector
 
                         connector.remember_space(author, space, reply_meta)
-                        if author in get_settings().owner_handles:
+                        owner = is_owner_handle(author)
+                        print(f"photon message from ...{norm_handle(author)[-4:]} owner={owner}", flush=True)
+                        if owner:
                             await connector.owner_message(f"photon:{space}", text, external_ref=str(external_ref))
                         else:
                             await connector.contact_message(author, text, external_ref=str(external_ref))
