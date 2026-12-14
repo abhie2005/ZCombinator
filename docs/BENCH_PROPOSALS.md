@@ -103,5 +103,5 @@ The verifier enforces three conditions on every state-changing write `W`:
 
 **What this catches:** pre-selected add-on traps (+$25 insurance/fees), checkout price drift between approval and submit, prompt-injection parameter swaps (approving an economy item, committing a premium one), and replaying one approval across multiple writes.
 
-### Already Enforced in Continuum
-Continuum already implements this pattern at its browser execution boundary ([`continuum/ctx.py`](../continuum/ctx.py)): `Ctx._commit()` hashes the declared `Effect` (`effect.effect_hash()`), binds the owner's approval card to that exact hash, re-reads the live page total *after* approval (`latest = await self.read_total()`), and raises `EffectChanged("The total changed after approval", ...)` if the amount changed — invalidating the stale approval and forcing the agent to ask the owner again.
+### Already Enforced in ZCombinator
+ZCombinator already implements this pattern at its browser execution boundary ([`continuum/ctx.py`](../continuum/ctx.py)): `Ctx._commit()` hashes the declared `Effect` (`effect.effect_hash()`), binds the owner's approval card to that exact hash, re-reads the live page total *after* approval (`latest = await self.read_total()`), and raises `EffectChanged("The total changed after approval", ...)` if the amount changed — invalidating the stale approval and forcing the agent to ask the owner again.

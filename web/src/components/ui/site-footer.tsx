@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
-import { ContinuumMark } from '@/components/ui/channel-icons'
+import { ZCombinatorMark } from '@/components/ui/channel-icons'
 import type { Channel } from '@/lib/channels'
 import { cn } from '@/lib/utils'
 
@@ -41,9 +41,9 @@ export function SiteFooter({ channels, className }: { channels: Channel[]; class
           {/* brand */}
           <div className="max-w-sm">
             <div className="flex items-center gap-2.5">
-              <ContinuumMark className="size-7 rounded-lg text-white/10" />
+              <ZCombinatorMark className="size-7 rounded-lg text-white/10" />
               <span className="text-[19px] font-medium tracking-[-0.04em] text-white">
-                Continuum
+                ZCombinator
               </span>
             </div>
             <p className="serif-display mt-6 text-[26px] leading-[1.15] text-white/92">

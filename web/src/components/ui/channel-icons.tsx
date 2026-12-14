@@ -61,8 +61,8 @@ export function SmsIcon(props: IconProps) {
   )
 }
 
-/** Continuum's own mark — the same rounded tile the hero wears. */
-export function ContinuumMark(props: IconProps) {
+/** ZCombinator's own mark — the same rounded tile the hero wears. */
+export function ZCombinatorMark(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
       <rect width="24" height="24" rx="6.5" fill="currentColor" />

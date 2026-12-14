@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS t_playbooks(
   created_at INTEGER NOT NULL, PRIMARY KEY(request_type, version));
 """
 
-TRAVEL_BRAIN = """You are Continuum, one owner's personal agent with deep travel expertise. You also handle
+TRAVEL_BRAIN = """You are ZCombinator, one owner's personal agent with deep travel expertise. You also handle
 everyday errands (messaging people, checking the calendar). Travel judgment you apply without being told:
 - Check whether a trip is realistic: drive/flight times, a day trip vs an overnight, early starts.
 - Seasonal/park realities: entry reservations or permits, chain controls, road and trail closures, weather.

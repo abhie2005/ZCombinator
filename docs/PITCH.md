@@ -1,6 +1,6 @@
-# Continuum — Pitch & 90-Second Demo
+# ZCombinator — Pitch & 90-Second Demo
 
-**One-line positioning:** Continuum is a personal agent you text (iMessage/WhatsApp via Photon) whose front brain coordinates isolated specialist agents over a code-owned board, enforces always-on owner memory on every step, and self-improves from its own TraceRoot traces — proven with code-graded evals, not claims.
+**One-line positioning:** ZCombinator is a personal agent you text (iMessage/WhatsApp via Photon) whose front brain coordinates isolated specialist agents over a code-owned board, enforces always-on owner memory on every step, and self-improves from its own TraceRoot traces — proven with code-graded evals, not claims.
 
 > Generic skills are commodity (Poke, ChatGPT/Meta memory). Our edge is **isolated context + always-on L1 memory + deterministic coordination**, measured before and after learning.
 

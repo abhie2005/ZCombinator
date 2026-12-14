@@ -1,4 +1,4 @@
-# Continuum
+# ZCombinator
 
 **A personal travel agent you text. One message becomes a team of specialist agents that coordinate with each
 other and with the people in your life, remember how you like things done, and get better from their own traces.**
@@ -74,7 +74,7 @@ For iMessage/WhatsApp, set `CONTINUUM_VERTICAL=travel` and the Photon keys. Phot
 
 # Foundation: verified browser chores that compile into code
 
-The travel agent is built on Continuum's first version, described below. That version renews a parking permit end to
+The travel agent is built on ZCombinator's first version, described below. That version renews a parking permit end to
 end, proves the result, and compiles your one-time guidance into a replayable skill.
 
 

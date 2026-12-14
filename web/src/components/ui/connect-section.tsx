@@ -8,7 +8,7 @@ const STEPS = [
   {
     n: '01',
     title: 'Scan, or tap the button',
-    body: 'A thread opens with Continuum. Nothing to install, no account to make.',
+    body: 'A thread opens with ZCombinator. Nothing to install, no account to make.',
   },
   {
     n: '02',
@@ -18,7 +18,7 @@ const STEPS = [
   {
     n: '03',
     title: 'Get the options in the same thread',
-    body: 'Continuum brings the dates and live travel options back to the conversation.',
+    body: 'ZCombinator brings the dates and live travel options back to the conversation.',
   },
 ]
 

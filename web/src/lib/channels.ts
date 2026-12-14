@@ -33,7 +33,7 @@ const CHANNELS: ChannelMetadata[] = [
     name: 'WhatsApp',
     icon: WhatsAppIcon,
     accent: 'var(--color-whatsapp)',
-    scanHint: 'Point your camera at the code — it opens a WhatsApp thread with Continuum.',
+    scanHint: 'Point your camera at the code — it opens a WhatsApp thread with ZCombinator.',
     action: 'Open in WhatsApp',
   },
   {
@@ -49,7 +49,7 @@ const CHANNELS: ChannelMetadata[] = [
     name: 'Telegram',
     icon: TelegramIcon,
     accent: 'var(--color-telegram)',
-    scanHint: 'Scan to open the Continuum bot, then press Start.',
+    scanHint: 'Scan to open the ZCombinator bot, then press Start.',
     action: 'Open in Telegram',
   },
   {

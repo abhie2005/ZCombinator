@@ -152,12 +152,12 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
           <div class=\"lookup\" style=\"right:17px;top:72px\"><svg class=\"i\" id=\"spin\"><use href=\"#loader\"/></svg>Checking dates and rental cars</div>
           <div class=\"found\" id=\"found\" style=\"left:56px;top:100px;width:226px\"><p>Saturday works for both of you.</p><p>Hertz has rentals available.</p><p>Pick up a car before the hike.</p></div>
         </div>
-        <div class=\"cur\" id=\"cur\"><svg viewBox=\"0 0 16 16\"><path d=\"M2 1.5l11.5 6.2-5.2 1.3-2.4 4.9z\" fill=\"#d97757\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg><span>Continuum</span></div>
+        <div class=\"cur\" id=\"cur\"><svg viewBox=\"0 0 16 16\"><path d=\"M2 1.5l11.5 6.2-5.2 1.3-2.4 4.9z\" fill=\"#d97757\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg><span>ZCombinator</span></div>
       </div>
       <div class=\"grass\"></div>
     </div>
 
-    <nav class=\"nav\" id=\"nav\"><a class=\"logo\" id=\"logo\"><img class=\"tile\" src=\"${markUrl}\" alt=\"\" /><span class=\"wm\"><span>Continuum</span></span></a><a class=\"wl\">Get started</a></nav>
+    <nav class=\"nav\" id=\"nav\"><a class=\"logo\" id=\"logo\"><img class=\"tile\" src=\"${markUrl}\" alt=\"\" /><span class=\"wm\"><span>ZCombinator</span></span></a><a class=\"wl\">Get started</a></nav>
 
     <h1 class=\"h1 serif\" id=\"h1\"><span>Plan your next trip</span><span>with one message.</span></h1>
     <a class=\"cta\" id=\"cta\">Get started here</a>
@@ -177,9 +177,9 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
       <p>${TRAVEL_PITCH}</p>
     </div>
     <div class=\"steps\" id=\"steps\">
-      <div class=\"step\"><em>01</em><b>Pick a channel and scan</b><span>A thread opens with Continuum. Nothing to install, no account to make.</span></div>
+      <div class=\"step\"><em>01</em><b>Pick a channel and scan</b><span>A thread opens with ZCombinator. Nothing to install, no account to make.</span></div>
       <div class=\"step\"><em>02</em><b>Send your travel request</b><span>For example, ask when you and a friend are both free for a Yosemite hike and whether a rental car is available.</span></div>
-      <div class=\"step\"><em>03</em><b>Get the options in the same thread</b><span>Continuum brings the dates and live travel options back to the conversation.</span></div>
+      <div class=\"step\"><em>03</em><b>Get the options in the same thread</b><span>ZCombinator brings the dates and live travel options back to the conversation.</span></div>
     </div>
     <a class=\"gocta\" id=\"gocta\">Get started here</a>
   </section>
