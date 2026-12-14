@@ -14,7 +14,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from html import escape
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
@@ -31,6 +31,11 @@ from .models import Run, SkillRow, Task, now_ms
 
 log = logging.getLogger(__name__)
 UI_DIR = Path(__file__).resolve().parent / "ui"
+SITE_DIR = UI_DIR.with_name("site")
+CHANNEL_PREFILL = quote(
+    "See when I'm free next week for a hike in Yosemite, text Abhi to find when he's free, "
+    "and check if a Hertz car is available on a day we're both free"
+)
 COOKIE_NAME = "continuum_session"
 SESSION_SECONDS = 24 * 60 * 60
 SSE_KINDS = {"task", "question", "skill", "run", "message", "item"}
@@ -487,7 +492,11 @@ def create_app() -> FastAPI:
         path = request.scope.get("path", request.url.path)
         request.state.authed = _is_owner(request, settings)
         protected = path.startswith(("/api/", "/t/"))
-        public_api = (request.method, path) in {("POST", "/api/login"), ("GET", "/api/me")}
+        public_api = (request.method, path) in {
+            ("POST", "/api/login"),
+            ("GET", "/api/me"),
+            ("GET", "/api/public/channels"),
+        }
         if protected and not public_api and not request.state.authed:
             return JSONResponse({"detail": "Authentication required."}, status_code=401)
         if request.state.authed and not path.startswith("/practice"):
@@ -537,6 +546,29 @@ def create_app() -> FastAPI:
             "browser": get_settings().continuum_browser,
             "tracing": application.state.tracing,
         }
+
+    @application.get("/api/public/channels")
+    async def public_channels() -> list[dict[str, str]]:
+        settings = get_settings()
+        imessage = settings.continuum_imessage_handle.strip()
+        sms = settings.continuum_sms_handle.strip()
+        whatsapp = settings.continuum_whatsapp_handle.strip()
+        telegram = settings.continuum_telegram_handle.strip()
+        email = settings.continuum_email_address.strip()
+
+        imessage_recipient = quote(imessage, safe="@+") if "@" in imessage else re.sub(r"[^0-9]", "", imessage)
+        sms_recipient = re.sub(r"[^0-9]", "", sms)
+        whatsapp_recipient = re.sub(r"[^0-9]", "", whatsapp)
+        telegram_recipient = quote(telegram.lstrip("@"), safe="")
+        email_recipient = quote(email, safe="@+")
+        channels = (
+            ("imessage", imessage, f"sms:{imessage_recipient}&body={CHANNEL_PREFILL}"),
+            ("sms", sms, f"sms:{sms_recipient}?body={CHANNEL_PREFILL}"),
+            ("whatsapp", whatsapp, f"https://wa.me/{whatsapp_recipient}?text={CHANNEL_PREFILL}"),
+            ("telegram", telegram, f"https://t.me/{telegram_recipient}?start=hello"),
+            ("email", email, f"mailto:{email_recipient}?subject={CHANNEL_PREFILL}"),
+        )
+        return [{"id": id_, "handle": handle, "href": href} for id_, handle, href in channels if handle]
 
     @application.post("/api/messages")
     async def message(body: MessageBody):
@@ -763,12 +795,22 @@ def create_app() -> FastAPI:
             raise HTTPException(400, "Invalid Primitive payload.") from exc
 
     @application.get("/")
+    async def landing():
+        page = SITE_DIR / "index.html"
+        if not page.is_file():
+            raise HTTPException(503, "The landing page is unavailable.")
+        return FileResponse(page)
+
+    @application.get("/app")
     async def index():
         page = UI_DIR / "index.html"
         if not page.is_file():
             raise HTTPException(503, "The web UI is unavailable.")
         return FileResponse(page)
 
+    assets = SITE_DIR / "assets"
+    if assets.is_dir():
+        application.mount("/assets", StaticFiles(directory=assets), name="assets")
     if UI_DIR.is_dir():
         application.mount("/ui", StaticFiles(directory=UI_DIR), name="ui")
     application.mount("/practice", _practice, name="practice")

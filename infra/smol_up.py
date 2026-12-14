@@ -8,13 +8,15 @@ Modes
   --down            delete the machine.
 
 API keys go in as Smol *credentials*: the VM only ever sees a placeholder and the host swaps the real
-value into HTTPS headers to the listed hosts. This script never prints a secret value.
+value into HTTPS headers to the listed hosts. Exception: PHOTON_API_KEY goes in as plain VM env, because
+the Photon Socket.IO connection may not get that substitution. This script never prints a secret value.
 """
 from __future__ import annotations
 
 import argparse
 import io
 import os
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -27,13 +29,13 @@ from smol import ConnectOptions, CredentialSpec, ExecOptions, Machine, MachineCo
 ROOT = Path(__file__).resolve().parent.parent
 NAME = "continuum"
 PORT = 8000
+DATA_DIR = "/var/lib/continuum"
 
 # [CRED] keys -> (credential name, hosts)
 CREDS = {
     "OPENAI_API_KEY": ("openai", ["api.openai.com"]),
     "NOTTE_API_KEY": ("notte", ["api.notte.cc"]),
     "TRACEROOT_API_KEY": ("traceroot", ["app.traceroot.ai"]),
-    "PHOTON_API_KEY": ("photon", ["api.photon.codes"]),
     "PRIMITIVE_API_KEY": ("primitive", ["api.primitive.dev"]),
 }
 # [VM] plain env (config, or secrets used only by the app itself)
@@ -42,6 +44,12 @@ VM_ENV_KEYS = [
     "TRACEROOT_HOST_URL", "TRACEROOT_PROJECT_ID", "PHOTON_PROJECT_ID", "CONTINUUM_OWNER_HANDLES",
     "PRIMITIVE_WEBHOOK_SECRET", "PRIMITIVE_AGENT_ADDRESS", "CONTINUUM_UI_PASSWORD", "CONTINUUM_SESSION_SECRET",
     "CONTINUUM_PUBLIC_BASE_URL", "CONTINUUM_VERTICAL", "CONTINUUM_TARGET_BASE_URL", "BAYLINE_BASE_URL",
+    # travel agent + channels
+    "CONTINUUM_TZ", "CONTINUUM_OWNER_NAME", "CONTINUUM_FRIEND_NAME", "CONTINUUM_FRIEND_HANDLE",
+    "CONTINUUM_TRAVEL_BROWSE", "CONTINUUM_TRAVEL_WORKER_MODEL", "CONTINUUM_IMESSAGE_HANDLE",
+    "CONTINUUM_SMS_HANDLE", "CONTINUUM_WHATSAPP_HANDLE", "CONTINUUM_TELEGRAM_HANDLE", "CONTINUUM_EMAIL_ADDRESS",
+    # not a Smol credential: Socket.IO may bypass the host-side substitution
+    "PHOTON_API_KEY",
 ]
 
 
@@ -57,6 +65,17 @@ def load_env() -> dict[str, str]:
             env[k.strip()] = v.strip()
     env.update({k: v for k, v in os.environ.items() if k in env or k.startswith(("SMOL_", "CONTINUUM_"))})
     return env
+
+
+def calendar_source(env: dict[str, str]) -> tuple[str, bytes | None]:
+    """CONTINUUM_CALENDAR_ICS -> (value for the VM, file bytes to upload or None)."""
+    src = env.get("CONTINUUM_CALENDAR_ICS", "").strip().strip("\"'")
+    if not src or src.startswith("https://"):
+        return src, None
+    path = ROOT / Path(src).expanduser()  # an absolute src wins over ROOT
+    if not path.is_file():
+        sys.exit("CONTINUUM_CALENDAR_ICS is neither an https URL nor a readable local file")
+    return f"{DATA_DIR}/calendar/owner.ics", path.read_bytes()
 
 
 def conn(env: dict[str, str]) -> ConnectOptions:
@@ -128,8 +147,11 @@ def up(mode: str, recreate: bool) -> None:
         existing = None
     creds = [CredentialSpec(name=n, env_var=k, hosts=hosts, value=env[k]) for k, (n, hosts) in CREDS.items() if env.get(k)]
     vm_env = {k: env[k] for k in VM_ENV_KEYS if env.get(k)}
-    vm_env.update({"CONTINUUM_BROWSER": "notte", "CONTINUUM_DATA_DIR": "/var/lib/continuum",
-                   "CONTINUUM_SITE_VAULT_PATH": "/var/lib/continuum/site_vault.json", "PYTHONUNBUFFERED": "1"})
+    vm_env.update({"CONTINUUM_BROWSER": "notte", "CONTINUUM_DATA_DIR": DATA_DIR,
+                   "CONTINUUM_SITE_VAULT_PATH": f"{DATA_DIR}/site_vault.json", "PYTHONUNBUFFERED": "1"})
+    calendar, ics = calendar_source(env)
+    if calendar:
+        vm_env["CONTINUUM_CALENDAR_ICS"] = calendar
     image = env.get("CONTINUUM_IMAGE", "ghcr.io/0xaysh/continuum:latest") if mode == "image" else "python:3.12-slim"
     if existing:
         m = existing
@@ -147,6 +169,10 @@ def up(mode: str, recreate: bool) -> None:
         print(f"creating machine from {image} …")
         m = Machine.create(cfg, c)
         print(f"machine {m.id} state={m.state()}")
+    if ics is not None:
+        sh(m, f"mkdir -p {DATA_DIR}/calendar")
+        m.write_file(calendar, ics)
+        print("calendar file uploaded")
     if mode == "bootstrap":
         t0 = time.time()
         blob = code_tarball()
@@ -162,7 +188,7 @@ def up(mode: str, recreate: bool) -> None:
         sh(m, "pkill -f '[u]vicorn continuum[.]main'; for i in $(seq 1 20); do pgrep -f '[u]vicorn continuum[.]main' >/dev/null || break; sleep 0.5; done; "
               "pgrep -f '[u]vicorn continuum[.]main' >/dev/null && pkill -9 -f '[u]vicorn continuum[.]main'; true")
         rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-        env_prefix = " ".join(f"{k}='{v}'" for k, v in vm_env.items() if "'" not in v)
+        env_prefix = " ".join(f"{k}={shlex.quote(v)}" for k, v in vm_env.items())
         m.exec(["sh", "-lc", f"cd /app && {env_prefix} nohup python -m uvicorn continuum.main:app --host 0.0.0.0 "
                 f"--port {PORT} --proxy-headers --forwarded-allow-ips='*' > /var/lib/continuum/server.log 2>&1 &"],
                ExecOptions(background=True, timeout=30))

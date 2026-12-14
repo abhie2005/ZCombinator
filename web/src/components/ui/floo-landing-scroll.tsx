@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { TRAVEL_PITCH } from "@/lib/channels";
+import markUrl from "@/favicon.svg";
 
 /**
  * Floo.design landing: the sky opens on load, the headline lands line by line,
@@ -31,11 +33,6 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@40
 .fld .logo .wm{display:flex;align-items:baseline;gap:1px}
 .fld .logo .wm svg{height:19px;width:44.2px;display:block;fill:#121212;transform:translateY(1px)}
 .fld .logo .wm span{font-size:20px;font-weight:500;letter-spacing:-.04em;color:#121212;line-height:1}
-.fld .pill{position:absolute;left:575px;top:26px;height:56px;padding:4px;display:flex;gap:5px;background:#fff;border-radius:13px;box-shadow:0 1px 2px rgba(20,30,40,.06)}
-.fld .pb{width:46px;height:48px;border-radius:10px;display:grid;place-items:center;font-size:14px;color:#151515;cursor:pointer;transition:background .2s}
-.fld .pb:hover{background:#f3f3ef}
-.fld .pb.on{background:#1b1b1b;color:#fff;font-size:18px}
-.fld .pb.soft{background:#f6f6f1}
 .fld .wl{position:absolute;left:1243px;top:30px;width:125px;height:48px;border-radius:7px;background:#fff;display:grid;place-items:center;font-size:12.5px;color:#151515;box-shadow:0 1px 2px rgba(20,30,40,.05);cursor:pointer;text-decoration:none}
 .fld .msg{position:absolute;background:#f4f4f4;border-radius:9px;padding:9px 11px}
 .fld .msg .t{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:600}
@@ -52,8 +49,6 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@40
 .fld .hero{position:absolute;left:16px;top:16px;width:1408px;height:1000px;border-radius:38px;overflow:hidden;background:#a7cbe0;z-index:2}
 .fld .scene{position:absolute;left:0;top:0;width:1408px;height:1000px;transform-origin:50% 100%}
 .fld .grass{position:absolute;left:-2px;top:600px;width:1412px;height:401px;background:url(https://cdn.21st.dev/assets/mirror/f0/f0a14beb1df62be62358a7bbc2d92f0f96c1d00acf14fe52683dcebd3fd3e7d0.png) no-repeat 0 0/1412px 401px;z-index:3;pointer-events:none}
-.fld .badge{position:absolute;left:0;right:0;margin:0 auto;width:max-content;top:177px;height:29px;padding:0 9px;display:flex;align-items:center;gap:6px;background:#fff;border-radius:4px;font-size:10.5px;color:#161616;white-space:nowrap;z-index:4}
-.fld .badge .mk{width:14px;height:14px;background:var(--claude);color:#fff;display:grid;place-items:center;border-radius:2px;font-size:10px}
 .fld .mono{font-family:'JetBrains Mono',monospace;font-size:10px;color:#3d4450;letter-spacing:0}
 .fld .h1{position:absolute;left:0;right:0;top:239px;text-align:center;font-size:74px;line-height:78px;color:#111;z-index:4}
 .fld .h1 span,.fld .h2 span{display:block}
@@ -114,7 +109,6 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@40
 .fld .qrhead i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#fff;font-style:normal;transition:background .35s ease}
 .fld .qrhead i svg{width:15px;height:15px}
 .fld .qrhead b{font-size:15px;font-weight:500;letter-spacing:-.02em;color:#141414}
-.fld .qrhead u{margin-left:5px;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:#a8a8a8;background:#f6f6f1;padding:4px 7px;border-radius:5px}
 .fld .qrbox{margin-top:20px;width:352px;height:352px}
 .fld .qrfoot{margin-top:18px;text-align:center}
 .fld .qrfoot b{display:block;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:400;letter-spacing:.01em;color:#2a2a2a}
@@ -140,13 +134,13 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
       <div class=\"sky\"></div>
       <div class=\"crm\" id=\"crm\">
         <div class=\"who\"><svg viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6.5\" fill=\"#0b0b0f\"/><path fill=\"#fafafa\" d=\"M10.94 19.31C10.67 19.27 10.4 19.05 10.31 18.81C10.27 18.7 10.27 18.57 10.26 16.59C10.25 14.3 10.26 14.41 10.12 14.3C9.95 14.17 9.79 14.18 9.49 14.36C9.18 14.54 8.71 14.77 8.49 14.84C7.94 15.02 7.7 15.04 6.47 15.03L5.46 15.02L5.31 14.96C5.15 14.88 4.99 14.72 4.91 14.56C4.86 14.45 4.86 14.42 4.85 13.63C4.84 12.68 4.85 12.62 5.02 12.41C5.1 12.31 5.16 12.26 5.3 12.19L5.48 12.1L6.55 12.09C7.47 12.08 7.64 12.07 7.76 12.04C8.19 11.91 8.59 11.59 8.77 11.23C8.89 10.98 8.9 10.93 8.92 9.98C8.94 9.04 8.96 8.85 9.07 8.39C9.57 6.42 11.37 4.9 13.55 4.6C13.92 4.55 14.81 4.55 15.09 4.59C15.61 4.67 15.74 4.71 16.14 4.88C16.66 5.1 17.03 5.4 17.34 5.86C17.55 6.18 17.65 6.41 17.76 6.86C17.9 7.4 17.9 7.17 17.9 11.95L17.9 18.73C17.9 19.05 17.63 19.31 17.3 19.31C17.04 19.28 16.78 19.23 16.53 19.15C15.45 18.8 14.78 18.01 14.58 16.85C14.55 16.63 14.54 16.29 14.53 12.39L14.52 8.17L14.47 8.06C14.4 7.91 14.21 7.74 14.08 7.69C13.7 7.56 13.17 7.67 12.79 7.96C12.53 8.16 12.35 8.44 12.25 8.81C12.18 9.06 12.18 9.69 12.24 9.94C12.33 10.3 12.45 10.65 12.61 10.94C12.69 11.11 12.84 11.4 12.93 11.57C13.02 11.75 13.16 12.06 13.24 12.26C13.45 12.79 13.53 13.11 13.61 13.68C13.64 13.91 13.64 18.66 13.61 18.78C13.58 18.9 13.46 19.07 13.36 19.14C13.14 19.28 13.11 19.3 12.87 19.32C12.58 19.34 11.08 19.34 10.94 19.31Z\"/></svg><div><b>Untitled canvas</b><small>team space</small></div></div>
-        <div class=\"board\"><em>Page:</em>Landing<svg class=\"i\"><use href=\"#dl\"/></svg></div>
-        <div class=\"sc s1\"><span class=\"lb\">Frames</span><span class=\"ct\">23</span>
-          <div class=\"num n1\">12<small>ready for dev</small></div>
-          <div class=\"num n2\">10<small>in review</small></div>
-          <div class=\"num n3\">1<small>draft</small></div>
+        <div class=\"board\"><em>Trip:</em> Yosemite<svg class=\"i\"><use href=\"#dl\"/></svg></div>
+        <div class=\"sc s1\"><span class=\"lb\">Planning</span><span class=\"ct\">Next week</span>
+          <div class=\"num n1\">Dates<small>Calendar</small></div>
+          <div class=\"num n2\">Friends<small>Text</small></div>
+          <div class=\"num n3\">Car<small>Hertz</small></div>
         </div>
-        <div class=\"sc s2\"><span class=\"lb\">Agent edits</span><span class=\"ct\">today</span><div class=\"big\">1 284</div></div>
+        <div class=\"sc s2\"><span class=\"lb\">Destination</span><div class=\"big\">Yosemite</div></div>
         <div class=\"avs\">
           <i style=\"top:15px;background-image:url(https://cdn.21st.dev/assets/mirror/d7/d7688bfc40ae67da07b7207e664088272bf37f3040721dbd5aeb7b053a782905.jpg)\"></i>
           <i style=\"top:53px;background:var(--claude)\"><svg class=\"i\"><use href=\"#claude\"/></svg></i>
@@ -154,19 +148,18 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
           <i style=\"top:129px;background-image:url(https://cdn.21st.dev/assets/mirror/04/048c808c9e170731ef446bfddeb50783e17163766956cdebbc189c4bef287e7a.jpg)\"></i>
         </div>
         <div class=\"chat\">
-          <div class=\"msg\" style=\"left:14px;top:15px;width:268px\"><div class=\"t\">Maya <span>#hero-v2</span><svg class=\"i\"><use href=\"#chat\"/></svg></div><p><b>@agent</b> can the hero feel calmer?</p></div>
-          <div class=\"lookup\" style=\"right:17px;top:72px\"><svg class=\"i\" id=\"spin\"><use href=\"#loader\"/></svg>Claude Code editing</div>
-          <div class=\"found\" id=\"found\" style=\"left:56px;top:100px;width:226px\"><p>Done ✅</p><p>Softer sky, serif headline, one CTA.</p><p>Every save is a version. Restore any of them.</p></div>
+          <div class=\"msg\" style=\"left:14px;top:15px;width:268px\"><div class=\"t\">Example message<svg class=\"i\"><use href=\"#chat\"/></svg></div><p>When are Abhi and I both free for a hike in Yosemite?</p></div>
+          <div class=\"lookup\" style=\"right:17px;top:72px\"><svg class=\"i\" id=\"spin\"><use href=\"#loader\"/></svg>Checking dates and rental cars</div>
+          <div class=\"found\" id=\"found\" style=\"left:56px;top:100px;width:226px\"><p>Saturday works for both of you.</p><p>Hertz has rentals available.</p><p>Pick up a car before the hike.</p></div>
         </div>
-        <div class=\"cur\" id=\"cur\"><svg viewBox=\"0 0 16 16\"><path d=\"M2 1.5l11.5 6.2-5.2 1.3-2.4 4.9z\" fill=\"#d97757\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg><span>Claude Code</span></div>
+        <div class=\"cur\" id=\"cur\"><svg viewBox=\"0 0 16 16\"><path d=\"M2 1.5l11.5 6.2-5.2 1.3-2.4 4.9z\" fill=\"#d97757\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg><span>Continuum</span></div>
       </div>
       <div class=\"grass\"></div>
     </div>
 
-    <nav class=\"nav\" id=\"nav\"><a class=\"logo\" id=\"logo\"><svg class=\"tile\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect width=\"24\" height=\"24\" rx=\"6.5\" fill=\"#0b0b0f\"/><path fill=\"#fafafa\" d=\"M10.94 19.31C10.67 19.27 10.4 19.05 10.31 18.81C10.27 18.7 10.27 18.57 10.26 16.59C10.25 14.3 10.26 14.41 10.12 14.3C9.95 14.17 9.79 14.18 9.49 14.36C9.18 14.54 8.71 14.77 8.49 14.84C7.94 15.02 7.7 15.04 6.47 15.03L5.46 15.02L5.31 14.96C5.15 14.88 4.99 14.72 4.91 14.56C4.86 14.45 4.86 14.42 4.85 13.63C4.84 12.68 4.85 12.62 5.02 12.41C5.1 12.31 5.16 12.26 5.3 12.19L5.48 12.1L6.55 12.09C7.47 12.08 7.64 12.07 7.76 12.04C8.19 11.91 8.59 11.59 8.77 11.23C8.89 10.98 8.9 10.93 8.92 9.98C8.94 9.04 8.96 8.85 9.07 8.39C9.57 6.42 11.37 4.9 13.55 4.6C13.92 4.55 14.81 4.55 15.09 4.59C15.61 4.67 15.74 4.71 16.14 4.88C16.66 5.1 17.03 5.4 17.34 5.86C17.55 6.18 17.65 6.41 17.76 6.86C17.9 7.4 17.9 7.17 17.9 11.95L17.9 18.73C17.9 19.05 17.63 19.31 17.3 19.31C17.04 19.28 16.78 19.23 16.53 19.15C15.45 18.8 14.78 18.01 14.58 16.85C14.55 16.63 14.54 16.29 14.53 12.39L14.52 8.17L14.47 8.06C14.4 7.91 14.21 7.74 14.08 7.69C13.7 7.56 13.17 7.67 12.79 7.96C12.53 8.16 12.35 8.44 12.25 8.81C12.18 9.06 12.18 9.69 12.24 9.94C12.33 10.3 12.45 10.65 12.61 10.94C12.69 11.11 12.84 11.4 12.93 11.57C13.02 11.75 13.16 12.06 13.24 12.26C13.45 12.79 13.53 13.11 13.61 13.68C13.64 13.91 13.64 18.66 13.61 18.78C13.58 18.9 13.46 19.07 13.36 19.14C13.14 19.28 13.11 19.3 12.87 19.32C12.58 19.34 11.08 19.34 10.94 19.31Z\"/></svg><span class=\"wm\"><svg viewBox=\"215.8 92.9 1510.8 650.1\" aria-label=\"floo\"><path fill-rule=\"evenodd\" d=\"M480.9,734.9C469.3,733 457.3,723.3 453.6,713C451.8,708.1 451.7,702.7 451.3,616.3C450.9,517 451.2,521.6 445.4,517.1C438,511.3 430.9,511.9 417.8,519.5C404.5,527.4 383.8,537.3 374.5,540.3C350.3,548.1 339.8,549.1 286.5,548.8L242.5,548.5L236.2,545.6C229,542.2 222,535.3 218.7,528.2C216.6,523.6 216.5,522.1 216.1,488C215.8,446.7 216.1,444.1 223.5,434.7C226.9,430.3 229.5,428.3 235.6,425.3L243.3,421.5L289.9,420.9C330,420.4 337.3,420 342.5,418.5C361.5,413 378.7,399.3 386.4,383.6C391.9,372.4 392.2,370.2 393,329C393.8,288.1 394.6,279.9 399.6,260C421.1,174.4 499.4,108.3 594.5,95.3C610.2,93.1 649.1,92.8 661.5,94.8C684,98.3 689.5,99.9 707,107.3C729.6,116.9 745.6,130 758.9,149.9C768.2,163.8 772.7,174.1 777.5,193.3C783.5,217 783.3,206.9 783.4,415C783.6,589.3 783.7,605.7 785.2,609C787.4,613.6 788.8,615.2 793.4,618.3C797.8,621.4 805.2,621.9 809.9,619.5C814.6,617.1 818.7,611.5 819.9,606C820.6,602.6 821,582.4 821,547.1C821,481.9 821.7,473.9 830.5,450.2C846.6,407 888.4,373.4 941.5,361.3C961.6,356.7 961.2,356.7 1039,356.3C1103.4,355.9 1115.4,356 1127.9,357.5C1167.3,361.9 1198.8,375.8 1222.8,399.3C1242.2,418.4 1255.4,442.7 1260.9,469.6C1264.4,487.1 1265.2,504.3 1264.5,549C1263.9,587.9 1262.7,606.6 1259.9,621.2C1250.6,670.5 1222.5,703.6 1174.7,721.4C1164.3,725.3 1153.3,728.1 1138,730.6C1128.8,732.1 1116.9,732.3 1048,732.7C965.1,733.1 952.2,732.7 934.9,729C917.9,725.3 899.1,717.7 886,709.1C882.4,706.8 878.7,705 877.7,705C876.7,705 873.3,706.6 870.2,708.6C828.2,735.5 771.5,742.9 724,727.7C677.1,712.8 648,678.3 639.3,627.8C637.6,618.2 637.5,603.7 637,434L636.5,250.5L634.2,245.7C631.3,239.2 623.2,231.6 617.2,229.5C600.7,223.9 578,228.6 561.2,241.4C550.1,249.8 542.2,262.3 537.8,278.5C534.9,289.1 534.6,316.6 537.3,327.5C541.1,343 546.6,358.1 553.3,371C557.1,378.4 563.5,390.8 567.4,398.5C571.4,406.2 577.4,419.5 580.8,428.2C589.8,451.2 593.5,465.2 596.9,489.8C598.4,500.1 598.5,706.3 597,711.6C595.5,717.2 590.6,724.2 586.2,727.2C576.4,733.7 575.1,734.2 564.7,735C552.1,736.1 487.1,736 480.9,734.9ZM1099.5,626.9C1109.5,625 1119,620 1126.3,612.6C1129.9,609 1133.8,604.2 1135,601.8C1139.6,592.8 1139.9,589.7 1139.9,549.3C1140,507.6 1139.6,504.9 1133.7,494.7C1129.9,488.3 1120.3,479.7 1113,476.2C1101.9,470.9 1099.4,470.8 1039,471.2C985.1,471.5 983.3,471.6 977.7,473.7C965.4,478.3 954.3,487.4 949.6,496.7C944.2,507.2 943.8,511.8 944.2,552.4C944.6,592.3 944.6,592.7 950.5,604C955.5,613.6 971.9,624.8 984,626.8C992.1,628.2 1092.3,628.2 1099.5,626.9ZM1414.5,732.3C1391.2,730.8 1367.4,724.3 1346,713.4C1311.4,696 1289.7,665.2 1281.3,622C1279.2,610.8 1278.1,508.1 1279.9,490C1282.8,461.9 1291,438.9 1305,419.9C1328.6,387.9 1365.1,366.3 1409.1,358.3C1417.2,356.8 1428.2,356.5 1494,356.2C1573,355.8 1583.8,356.2 1601.9,360.1C1652.1,370.9 1687,397.7 1707.9,441.5C1714.8,455.8 1720.7,477.7 1723.6,499.4C1725.7,515.2 1726.6,575.4 1725,595.4C1722,634.6 1709.5,664.3 1686.1,687.8C1661.1,713 1625.4,728.3 1583.5,731.9C1572.8,732.8 1428.2,733.1 1414.5,732.3ZM1559.8,626.4C1573.2,623.3 1584.9,615.3 1591.2,604.9C1598.4,592.9 1598.5,592.3 1598.4,548.5C1598.3,510.5 1598.2,509.3 1596,503.7C1592.1,493.5 1586.3,486.1 1578,480.4C1564.1,471.1 1567.3,471.5 1503.8,471.2C1443,470.8 1440.8,471 1429.4,476.6C1422.3,480.1 1413.3,488.3 1409.2,495.1C1403.2,505.2 1402.8,508.5 1403.1,552.3L1403.5,591.6L1407.8,600.4C1414.5,614 1424.4,622.1 1439,625.9C1445.9,627.7 1450.1,627.8 1500,627.9C1544,627.9 1554.6,627.7 1559.8,626.4Z\"/></svg><span>.design</span></span></a><div class=\"pill\"><span class=\"pb on\"><svg class=\"i\"><use href=\"#grid\"/></svg></span><span class=\"pb\"><svg class=\"i\"><use href=\"#instagram\"/></svg></span><span class=\"pb\"><svg class=\"i\"><use href=\"#threads\"/></svg></span><span class=\"pb\"><svg class=\"i\"><use href=\"#x\"/></svg></span><span class=\"pb soft\"><svg class=\"i\"><use href=\"#user\"/></svg></span></div><a class=\"wl\">Get started</a></nav>
+    <nav class=\"nav\" id=\"nav\"><a class=\"logo\" id=\"logo\"><img class=\"tile\" src=\"${markUrl}\" alt=\"\" /><span class=\"wm\"><span>Continuum</span></span></a><a class=\"wl\">Get started</a></nav>
 
-    <div class=\"badge\" id=\"badge\">Works with <span class=\"mk\"><svg class=\"i\"><use href=\"#claude\"/></svg></span><span class=\"mono\">Claude Code</span></div>
-    <h1 class=\"h1 serif\" id=\"h1\"><span>The design canvas</span><span>for people and AI agents.</span><span>Design together, live</span></h1>
+    <h1 class=\"h1 serif\" id=\"h1\"><span>Plan your next trip</span><span>with one message.</span></h1>
     <a class=\"cta\" id=\"cta\">Get started here</a>
     <div class=\"hint\" id=\"hint\"><i></i></div>
     <h2 class=\"h2 serif\" id=\"h2\"><span>Your agent, on the thread</span><span>you already use.</span></h2>
@@ -174,19 +167,19 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
 
   <section class=\"panel\" id=\"panel\">
     <div class=\"tabs\" id=\"tabs\">
-      <div class=\"tab\" id=\"tab0\" style=\"left:33px\"><b>Scan</b><small>WhatsApp, iMessage, Telegram, email, SMS</small></div>
-      <div class=\"tab off\" id=\"tab1\" style=\"left:300px\"><b>Send</b><small>Then read the receipt</small></div>
+      <div class=\"tab\" id=\"tab0\" style=\"left:33px\"><b>Scan</b><small>Choose a channel</small></div>
+      <div class=\"tab off\" id=\"tab1\" style=\"left:300px\"><b>Send</b><small>Get options in your thread</small></div>
       <div class=\"bar\" id=\"bar0\" style=\"left:0;width:283px\"><i></i></div>
       <div class=\"bar\" id=\"bar1\" style=\"left:283px;width:220px\"><i></i></div>
     </div>
     <div class=\"lead\" id=\"lead\">
       <h3 class=\"serif\">Scan once.<br>Then just text it.</h3>
-      <p>Continuum lives in the thread you already use. Pick a channel on the right,<br>scan the code, and send the chore in plain words.</p>
+      <p>${TRAVEL_PITCH}</p>
     </div>
     <div class=\"steps\" id=\"steps\">
       <div class=\"step\"><em>01</em><b>Pick a channel and scan</b><span>A thread opens with Continuum. Nothing to install, no account to make.</span></div>
-      <div class=\"step\"><em>02</em><b>Send the chore in plain words</b><span>&ldquo;Renew parking permit P-1002 for 6 months.&rdquo; It asks only when something is genuinely ambiguous.</span></div>
-      <div class=\"step\"><em>03</em><b>Read the receipt</b><span>It stops at the one irreversible step to check your rules, then re-reads the page to prove the result &mdash; confirmation number plus the exact text it saw.</span></div>
+      <div class=\"step\"><em>02</em><b>Send your travel request</b><span>For example, ask when you and a friend are both free for a Yosemite hike and whether a rental car is available.</span></div>
+      <div class=\"step\"><em>03</em><b>Get the options in the same thread</b><span>Continuum brings the dates and live travel options back to the conversation.</span></div>
     </div>
     <a class=\"gocta\" id=\"gocta\">Get started here</a>
   </section>
@@ -198,7 +191,7 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
 
 function run(root: HTMLElement, scroller: HTMLElement) {
     var $=function(id){return root.querySelector('#'+id)}, D=scroller, all=function(q){return [].slice.call(root.querySelectorAll(q))};
-    var hero=$('hero'),scene=$('scene'),nav=$('nav'),logo=$('logo'),badge=$('badge'),h1s=[].slice.call($('h1').children),cta=$('cta'),hint=$('hint'),
+    var hero=$('hero'),scene=$('scene'),nav=$('nav'),logo=$('logo'),h1s=[].slice.call($('h1').children),cta=$('cta'),hint=$('hint'),
         crm=$('crm'),cur=$('cur'),spin=$('spin'),fps=[].slice.call($('found').children),h2s=[].slice.call($('h2').children),h2=$('h2'),
         panel=$('panel'),tabs=$('tabs'),tab0=$('tab0'),tab1=$('tab1'),bar0=$('bar0').firstElementChild,bar1=$('bar1').firstElementChild,
         pic=$('pic'),
@@ -212,15 +205,14 @@ function run(root: HTMLElement, scroller: HTMLElement) {
     var INTRO=2.6;
     // t: seconds since load (plays once); s: scroll progress 0..1 through the whole story
     function render(t,s){
-      /* ---- load: the sky opens, nav, badge, headline line by line, CTA, the card rises behind the grass ---- */
+      /* ---- load: the sky opens, nav, headline line by line, CTA, the card rises behind the grass ---- */
       var grow=eo(p(t,.1,.9)), collapse=eio(p(s,.2,.32));
       hero.style.height=(1000*grow-636*collapse).toFixed(1)+'px';
       nav.style.opacity=eo(p(t,.72,1)).toFixed(3);
       logo.style.transform='scale('+(.86+.14*eo(p(t,.72,1.15))).toFixed(3)+')';
       /* ---- scroll 1: the copy lifts away, the card climbs out of the grass while the agent replies ---- */
       var out=1-eio(p(s,.015,.1)), lift=-110*eio(p(s,0,.12));
-      blur(badge,eo(p(t,.95,1.3)),14,lift*1.2,out);
-      blur(h1s[0],eo(p(t,1.1,1.65)),14,lift,out);blur(h1s[1],eo(p(t,1.32,1.87)),14,lift*.9,out);blur(h1s[2],eo(p(t,1.55,2.1)),14,lift*.8,out);
+      blur(h1s[0],eo(p(t,1.1,1.65)),14,lift,out);blur(h1s[1],eo(p(t,1.32,1.87)),14,lift*.9,out);
       blur(cta,eo(p(t,1.85,2.25)),14,lift*.7,out);
       var up=eo(p(t,1.3,2.05)), climb=eio(p(s,.02,.13)), sink=eio(p(s,.17,.24));
       crm.style.transform='translateY('+(150*(1-up)-250*climb+330*sink).toFixed(1)+'px) scale('+(1+climb*.04).toFixed(4)+')';

@@ -1,12 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
-import {
-  ContinuumMark,
-  EmailIcon,
-  IMessageIcon,
-  SmsIcon,
-  TelegramIcon,
-  WhatsAppIcon,
-} from '@/components/ui/channel-icons'
+import { ContinuumMark } from '@/components/ui/channel-icons'
+import type { Channel } from '@/lib/channels'
 import { cn } from '@/lib/utils'
 
 const COLUMNS = [
@@ -39,15 +33,7 @@ const COLUMNS = [
   },
 ]
 
-const CHANNEL_MARKS = [
-  { label: 'WhatsApp', Icon: WhatsAppIcon },
-  { label: 'iMessage', Icon: IMessageIcon },
-  { label: 'Telegram', Icon: TelegramIcon },
-  { label: 'Email', Icon: EmailIcon },
-  { label: 'SMS', Icon: SmsIcon },
-]
-
-export function SiteFooter({ className }: { className?: string }) {
+export function SiteFooter({ channels, className }: { channels: Channel[]; className?: string }) {
   return (
     <footer className={cn('bg-ink px-4 pt-16 pb-10 text-white/70 sm:px-6 sm:pt-20', className)}>
       <div className="mx-auto w-full max-w-[1120px]">
@@ -61,7 +47,7 @@ export function SiteFooter({ className }: { className?: string }) {
               </span>
             </div>
             <p className="serif-display mt-6 text-[26px] leading-[1.15] text-white/92">
-              Does the chore. Proves it. Then writes the code so it never needs you again.
+              Plan your next trip with a message.
             </p>
             <a
               href="#connect"
@@ -104,33 +90,31 @@ export function SiteFooter({ className }: { className?: string }) {
           </div>
         </div>
 
-        {/* channel strip */}
-        <div className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-white/10 pt-7">
-          <span className="font-mono text-[10.5px] tracking-[0.12em] text-white/40 uppercase">
-            Reachable on
-          </span>
-          <ul className="flex flex-wrap items-center gap-2">
-            {CHANNEL_MARKS.map(({ label, Icon }) => (
-              <li key={label}>
-                <span
-                  title={label}
-                  className="grid size-9 place-items-center rounded-xl bg-white/6 text-white/55 transition-colors duration-200 hover:bg-white/12 hover:text-white"
-                >
-                  <Icon className="size-[17px]" />
-                  <span className="sr-only">{label}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {channels.length > 0 && (
+          <div className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-white/10 pt-7">
+            <span className="font-mono text-[10.5px] tracking-[0.12em] text-white/40 uppercase">
+              Reachable on
+            </span>
+            <ul className="flex flex-wrap items-center gap-2">
+              {channels.map(({ id, name, icon: Icon }) => (
+                <li key={id}>
+                  <span
+                    title={name}
+                    className="grid size-9 place-items-center rounded-xl bg-white/6 text-white/55 transition-colors duration-200 hover:bg-white/12 hover:text-white"
+                  >
+                    <Icon className="size-[17px]" />
+                    <span className="sr-only">{name}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* fine print */}
         <div className="mt-7 flex flex-col gap-3 text-[12px] text-white/40 sm:flex-row sm:items-center sm:justify-between">
           <p>
             Built at the YC Personal Agents Hackathon — Notte × Smol Machines × TraceRoot, 2026.
-          </p>
-          <p className="font-mono text-[11px]">
-            Handles and QR codes on this page are placeholders.
           </p>
         </div>
       </div>

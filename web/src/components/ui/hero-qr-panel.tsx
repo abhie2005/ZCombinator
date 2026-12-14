@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { QrPlaceholder } from '@/components/ui/qr-placeholder'
-import { ContinuumMark } from '@/components/ui/channel-icons'
-import { CHANNELS } from '@/lib/channels'
+import { QRCodeSVG } from 'qrcode.react'
+import type { Channel } from '@/lib/channels'
 
 /** Length of the fade-out before the new code is painted. Matches `.swap` in the hero CSS. */
 const SWAP_MS = 200
@@ -15,16 +14,20 @@ const SWAP_MS = 200
  * than Tailwind — the component's `.fld *` reset is injected after our
  * stylesheet and would win against utility classes.
  */
-export function HeroQrPanel() {
-  const [picked, setPicked] = useState(CHANNELS[0].id)
-  const [shown, setShown] = useState(CHANNELS[0].id)
+export function HeroQrPanel({ channels }: { channels: Channel[] }) {
+  const [picked, setPicked] = useState<string>()
+  const [shown, setShown] = useState<string>()
   const [leaving, setLeaving] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
+  const channel = channels.find((c) => c.id === shown) ?? channels[0]
+  if (!channel) return <p role="status">Coming online…</p>
+
+  const selectedId = picked ?? channel.id
   const choose = (id: string) => {
-    if (id === picked) return
+    if (id === selectedId) return
     setPicked(id) // the row reacts instantly…
     setLeaving(true) // …while the card blurs out and back in on the new code
     window.clearTimeout(timer.current)
@@ -34,7 +37,6 @@ export function HeroQrPanel() {
     }, SWAP_MS)
   }
 
-  const channel = CHANNELS.find((c) => c.id === shown) ?? CHANNELS[0]
   const Icon = channel.icon
 
   return (
@@ -45,16 +47,13 @@ export function HeroQrPanel() {
             <Icon />
           </i>
           <b>{channel.name}</b>
-          <u>Placeholder</u>
         </div>
         <div className="qrbox">
-          <QrPlaceholder
-            key={channel.id}
-            seed={`continuum:${channel.id}`}
-            src={channel.qr}
-            logo={ContinuumMark}
-            accent="var(--color-ink)"
-            alt={`${channel.name} QR code`}
+          <QRCodeSVG
+            value={channel.href}
+            title={`${channel.name} QR code`}
+            marginSize={4}
+            size={352}
           />
         </div>
         <div className="qrfoot">
@@ -63,9 +62,9 @@ export function HeroQrPanel() {
       </div>
 
       <div className="qrchips" role="group" aria-label="Choose a channel">
-        {CHANNELS.map((c) => {
+        {channels.map((c) => {
           const ChipIcon = c.icon
-          const on = c.id === picked
+          const on = c.id === selectedId
           return (
             <button
               key={c.id}

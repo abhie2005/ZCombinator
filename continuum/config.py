@@ -53,6 +53,13 @@ class Settings(BaseSettings):
     continuum_site_vault_path: str = ""
     continuum_port: int = 8000
 
+    # --- Public contact channels ---
+    continuum_imessage_handle: str = ""
+    continuum_sms_handle: str = ""
+    continuum_whatsapp_handle: str = ""
+    continuum_telegram_handle: str = ""
+    continuum_email_address: str = ""
+
     # --- Optional benchmark world ---
     bayline_base_url: str = ""
 
