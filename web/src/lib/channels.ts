@@ -65,7 +65,7 @@ export async function fetchChannels(signal: AbortSignal): Promise<Channel[]> {
   const response = await fetch('/api/public/channels', { signal })
   if (!response.ok) return []
   const channels: PublicChannel[] = await response.json()
-  return withMetadata(channels.filter(({ id }) => id === 'telegram'))
+  return withMetadata(channels)
 }
 
 function withMetadata(channels: PublicChannel[]): Channel[] {
