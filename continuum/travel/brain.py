@@ -683,6 +683,23 @@ class Brain:
         await self.progress(plan, f"🤝 {target} → {job.spec.id}: {reply.answer[:200]}")
         return f"{target} answered: {reply.answer}"
 
+def _fit(text: str, limit: int = 550) -> str:
+    """Trim a reply to `limit` on a sentence boundary, falling back to a word one.
+
+    The model is asked for <= 550 chars but regularly overshoots; a plain slice
+    stops the reply mid-word, which reads as a crash in the thread.
+    """
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    window = text[:limit]
+    cut = max(window.rfind(". "), window.rfind("! "), window.rfind("? "), window.rfind("\n"))
+    if cut >= limit * 0.6:
+        return window[: cut + 1].strip()
+    cut = window.rfind(" ")
+    return (window[:cut] if cut > 0 else window).rstrip(" ,;:-") + "…"
+
+
     # ================================================================ report
     async def _report(self, plan: PlanRun) -> None:
         facts = {k: v for k, v in plan.board.items()}
@@ -700,7 +717,7 @@ class Brain:
         m = self.metrics(plan)
         footer = (f"\n\n⏱ {m['seconds']:.0f}s · {len(plan.jobs)} agents · {m['llm_calls']} model calls · "
                   f"{m['questions']} questions · {m['memory_hits']} from memory")
-        await self.say(plan.thread_id, report.text.strip()[:700] + footer)
+        await self.say(plan.thread_id, _fit(report.text) + footer)
         self.ledger._conn.execute("UPDATE t_plans SET final_text=? WHERE id=?", (report.text, plan.id))
 
     def metrics(self, plan: PlanRun) -> dict:
