@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { AgentJoinForm, type AgentJoinFormProps } from '@/components/ui/agent-join-form'
 import type { Channel } from '@/lib/channels'
 
 /** Length of the fade-out before the new code is painted. Matches `.swap` in the hero CSS. */
@@ -15,15 +14,7 @@ const SWAP_MS = 200
  * than Tailwind — the component's `.fld *` reset is injected after our
  * stylesheet and would win against utility classes.
  */
-export function HeroQrPanel({
-  channels,
-  joinForm,
-  message,
-}: {
-  channels: Channel[]
-  joinForm?: AgentJoinFormProps
-  message?: string
-}) {
+export function HeroQrPanel({ channels }: { channels: Channel[] }) {
   const [picked, setPicked] = useState<string>()
   const [shown, setShown] = useState<string>()
   const [leaving, setLeaving] = useState(false)
@@ -32,9 +23,7 @@ export function HeroQrPanel({
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const channel = channels.find((c) => c.id === shown) ?? channels[0]
-  const form = joinForm && <AgentJoinForm {...joinForm} />
-  const status = message && <p className="qrmessage" role="status">{message}</p>
-  if (!channel) return <>{form}{status}</>
+  if (!channel) return <p role="status">Coming online…</p>
 
   const selectedId = picked ?? channel.id
   const choose = (id: string) => {
@@ -52,7 +41,6 @@ export function HeroQrPanel({
 
   return (
     <>
-      {form}
       <div className={leaving ? 'qrcard swap out' : 'qrcard swap'}>
         <div className="qrhead">
           <i style={{ background: channel.accent }}>
@@ -70,7 +58,6 @@ export function HeroQrPanel({
         </div>
         <div className="qrfoot">
           <b>{channel.handle}</b>
-          <a className="qraction" href={channel.href}>{channel.action}</a>
         </div>
       </div>
 
@@ -94,7 +81,6 @@ export function HeroQrPanel({
           )
         })}
       </div>
-      {status}
     </>
   )
 }

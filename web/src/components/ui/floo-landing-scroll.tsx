@@ -109,15 +109,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@40
 .fld .qrhead i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#fff;font-style:normal;transition:background .35s ease}
 .fld .qrhead i svg{width:15px;height:15px}
 .fld .qrhead b{font-size:15px;font-weight:500;letter-spacing:-.02em;color:#141414}
-.fld .qrbox{margin-top:12px;width:304px;height:304px}
-.fld .qrbox svg{display:block;width:100%;height:100%}
-.fld .join-form{width:360px;padding:24px;border-radius:26px;background:#fff}
-.fld .join-form input,.fld .join-form button{padding:10px 12px}
-.fld .join-form + .qrcard{margin-top:16px}
-.fld .join-form + .qrcard .qrbox{width:176px;height:176px}
-.fld .qraction{display:inline-grid;place-items:center;margin-top:10px;padding:9px 16px;border-radius:9px;background:var(--btn);color:#fff;font-size:13px;text-decoration:none}
-.fld .qrmessage{margin-top:12px;text-align:center;font-size:13px;color:#3c3c3c}
-@media (width < 64rem){.fld .qrslot{display:none}}
+.fld .qrbox{margin-top:20px;width:352px;height:352px}
 .fld .qrfoot{margin-top:18px;text-align:center}
 .fld .qrfoot b{display:block;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:400;letter-spacing:.01em;color:#2a2a2a}
 .fld .swap{transition:opacity .2s ease,transform .42s cubic-bezier(.22,1,.36,1),filter .24s ease}
@@ -175,17 +167,17 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
 
   <section class=\"panel\" id=\"panel\">
     <div class=\"tabs\" id=\"tabs\">
-      <div class=\"tab\" id=\"tab0\" style=\"left:33px\"><b>Connect</b><small>Get your agent number</small></div>
+      <div class=\"tab\" id=\"tab0\" style=\"left:33px\"><b>Scan</b><small>Choose a channel</small></div>
       <div class=\"tab off\" id=\"tab1\" style=\"left:300px\"><b>Send</b><small>Get options in your thread</small></div>
       <div class=\"bar\" id=\"bar0\" style=\"left:0;width:283px\"><i></i></div>
       <div class=\"bar\" id=\"bar1\" style=\"left:283px;width:220px\"><i></i></div>
     </div>
     <div class=\"lead\" id=\"lead\">
-      <h3 class=\"serif\">Get your agent number.<br>Then just text it.</h3>
+      <h3 class=\"serif\">Scan once.<br>Then just text it.</h3>
       <p>${TRAVEL_PITCH}</p>
     </div>
     <div class=\"steps\" id=\"steps\">
-      <div class=\"step\"><em>01</em><b>Get your agent number</b><span>Enter your phone number, then scan the code or open your messaging app.</span></div>
+      <div class=\"step\"><em>01</em><b>Pick a channel and scan</b><span>A thread opens with ZCombinator. Nothing to install, no account to make.</span></div>
       <div class=\"step\"><em>02</em><b>Send your travel request</b><span>For example, ask when you and a friend are both free for a Yosemite hike and whether a rental car is available.</span></div>
       <div class=\"step\"><em>03</em><b>Get the options in the same thread</b><span>ZCombinator brings the dates and live travel options back to the conversation.</span></div>
     </div>

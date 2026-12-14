@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from 'react'
 import {
+  EmailIcon,
   IMessageIcon,
   SmsIcon,
   TelegramIcon,
@@ -52,12 +53,20 @@ const CHANNELS: ChannelMetadata[] = [
     action: 'Open in Telegram',
   },
   {
+    id: 'email',
+    name: 'Email',
+    icon: EmailIcon,
+    accent: 'var(--color-email)',
+    scanHint: 'Scan to draft a mail, or just write to the address — the subject is your request.',
+    action: 'Write an email',
+  },
+  {
     id: 'sms',
     name: 'SMS',
     icon: SmsIcon,
     accent: 'var(--color-sms)',
     scanHint: 'Scan to open your texting app with the number filled in.',
-    action: 'Open in Messages',
+    action: 'Send a text',
   },
 ]
 
@@ -65,34 +74,8 @@ export async function fetchChannels(signal: AbortSignal): Promise<Channel[]> {
   const response = await fetch('/api/public/channels', { signal })
   if (!response.ok) return []
   const channels: PublicChannel[] = await response.json()
-  return withMetadata(channels)
-}
-
-function withMetadata(channels: PublicChannel[]): Channel[] {
   return CHANNELS.flatMap((metadata) => {
     const channel = channels.find(({ id }) => id === metadata.id)
     return channel ? [{ ...metadata, ...channel }] : []
   })
-}
-
-export interface JoinResult {
-  channels: Channel[]
-  message: string
-}
-
-export async function joinAgent(phone: string): Promise<JoinResult> {
-  const response = await fetch('/api/public/join', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone }),
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    const detail = body?.detail
-    throw new Error(
-      typeof detail === 'string' && detail ? detail : 'Could not get your agent number. Try again.',
-    )
-  }
-  const result: { channels: PublicChannel[]; message: string } = await response.json()
-  return { channels: withMetadata(result.channels), message: result.message }
 }
