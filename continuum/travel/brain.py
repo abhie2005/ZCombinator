@@ -47,6 +47,7 @@ from .models import (
 log = logging.getLogger("continuum.travel")
 
 MAX_STEPS = 10
+NO_ANSWER = "(no answer from the owner; use your best judgment and state the assumption)"
 
 DDL = """
 CREATE TABLE IF NOT EXISTS t_plans(
@@ -147,6 +148,7 @@ class Brain:
         self.plans: dict[str, PlanRun] = {}
         self._ask_locks: dict[str, asyncio.Lock] = {}
         self._open_q: dict[str, dict] = {}  # thread_id -> {future, options, key, job}
+        self._superseded: set[str] = set()  # plan ids the owner has moved on from
         self._contact_waiters: dict[str, list[asyncio.Future]] = {}
         self._inbox: dict[str, list[str]] = {}  # replies that arrived before an agent called wait_reply
         self._expecting: dict[str, int] = {}  # handle -> number of agent texts awaiting a reply
@@ -191,6 +193,14 @@ class Brain:
         elif front.intent == "status":
             await self.say(thread_id, self.status_text(thread_id))
         elif front.intent == "new_request":
+            # The owner has moved on. Plans already running on this thread finish on their
+            # own judgment instead of queuing more questions behind the new one.
+            for running in self.plans.values():
+                if running.thread_id == thread_id:
+                    self._superseded.add(running.id)
+            stale = self._open_q.get(thread_id)
+            if stale and not stale["future"].done():
+                stale["future"].set_result((NO_ANSWER, ""))
             self._spawn(self.run_request(thread_id, text, event.id))
         else:
             await self.say(thread_id, (front.reply or "Tell me what you need.")[:400])
@@ -212,6 +222,11 @@ class Brain:
             return
         if self._expecting.get(key):
             self._inbox.setdefault(key, []).append(text)
+            return
+        if contact is None:
+            # A stranger texting the agent line is recorded in the ledger as tainted and
+            # goes no further. Relaying it put other people's words — including abuse —
+            # straight into the owner's thread.
             return
         for thread_id in {p.thread_id for p in self.plans.values()} or {"owner"}:
             await self.say(thread_id, f"💬 {name} texted (no agent was waiting): “{text[:300]}”")
@@ -240,8 +255,12 @@ class Brain:
             q["future"].set_result((value, event_id))
 
     async def ask_owner(self, plan: PlanRun, job_id: str, key: str, question: str, options: list[str]) -> tuple[str, str]:
+        if plan.id in self._superseded:
+            return (NO_ANSWER, "")
         lock = self._ask_locks.setdefault(plan.thread_id, asyncio.Lock())
         async with lock:
+            if plan.id in self._superseded:  # retired while we waited for the lock
+                return (NO_ANSWER, "")
             fut: asyncio.Future = asyncio.get_running_loop().create_future()
             self._open_q[plan.thread_id] = {"future": fut, "options": options, "key": key, "job": job_id}
             role = plan.jobs[job_id].spec.role if job_id in plan.jobs else "coordinator"
@@ -253,7 +272,7 @@ class Brain:
             try:
                 return await asyncio.wait_for(fut, timeout=self.question_timeout_s)
             except TimeoutError:
-                return ("(no answer from the owner; use your best judgment and state the assumption)", "")
+                return (NO_ANSWER, "")
             finally:
                 self._open_q.pop(plan.thread_id, None)
 
