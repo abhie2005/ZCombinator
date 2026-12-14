@@ -151,10 +151,20 @@ class Brain:
         self._inbox: dict[str, list[str]] = {}  # replies that arrived before an agent called wait_reply
         self._expecting: dict[str, int] = {}  # handle -> number of agent texts awaiting a reply
         self._bg: set[asyncio.Task] = set()
+        self._primary: dict[str, bool] = {}
         self.on_plan_done: Callable[[PlanRun], Awaitable[None]] | None = None
 
     # ================================================================ channels in
-    async def on_owner_message(self, thread_id: str, text: str, *, external_ref: str | None = None) -> str:
+    def _is_primary(self, thread_id: str | None) -> bool:
+        return self._primary.get(thread_id or "", True)
+
+    def _scope(self, thread_id: str | None) -> str:
+        """The primary owner's memory is 'global'; everyone who joined from the site gets a private scope."""
+        return "global" if self._is_primary(thread_id) else f"user:{thread_id}"
+
+    async def on_owner_message(self, thread_id: str, text: str, *, external_ref: str | None = None,
+                               primary: bool = True) -> str:
+        self._primary[thread_id] = primary
         event, created = self.ledger.append_event(
             kind="msg_in", author="owner", channel="chat", trust="trusted", text=text,
             external_ref=external_ref, meta={"thread_id": thread_id},
@@ -176,7 +186,7 @@ class Brain:
             key = re.sub(r"[^a-z0-9_]+", "_", (front.memory_key or "note").lower()).strip("_")[:40]
             body = {"text": front.memory_text or text, "said": text}
             self.ledger.put_item(kind="preference", key=f"pref:{key}", body=body,
-                                 source_event_ids=[event.id], status="active")
+                                 source_event_ids=[event.id], status="active", scope=self._scope(thread_id))
             await self.say(thread_id, f"🧠 Saved to memory: {body['text']}")
         elif front.intent == "status":
             await self.say(thread_id, self.status_text(thread_id))
@@ -273,9 +283,11 @@ class Brain:
         return "\n".join(out)
 
     # ================================================================ memory
-    def memory_lines(self) -> list[str]:
-        lines = []
+    def memory_lines(self, thread_id: str | None = None) -> list[str]:
+        lines, scope = [], self._scope(thread_id)
         for item in self.ledger.active_items():
+            if item.scope != scope:
+                continue
             if item.kind == "preference" and item.key.startswith("pref:"):
                 lines.append(f"[preference] {item.body.get('text')}")
             elif item.kind == "preference" and item.key.startswith("allow_message:"):
@@ -286,24 +298,26 @@ class Brain:
                 lines.append(f"[rule] {item.body.get('description') or item.key}")
         return lines[-60:]
 
-    def remembered_answer(self, key: str) -> str | None:
+    def remembered_answer(self, key: str, thread_id: str | None = None) -> str | None:
         for item in self.ledger.active_items("fact"):
-            if item.key == f"answer:{key}":
+            if item.key == f"answer:{key}" and item.scope == self._scope(thread_id):
                 return str(item.body.get("answer"))
         return None
 
-    def contacts(self) -> list[dict]:
+    def contacts(self, thread_id: str | None = None) -> list[dict]:
+        if not self._is_primary(thread_id):
+            return []  # the owner's contacts are never exposed to people who joined from the site
         s = get_settings()
         out = []
         if s.continuum_friend_name and s.continuum_friend_handle:
             out.append({"name": s.continuum_friend_name, "handle": s.continuum_friend_handle})
         return out
 
-    def contact_by_name(self, name: str) -> dict | None:
+    def contact_by_name(self, name: str, thread_id: str | None = None) -> dict | None:
         name = (name or "").strip().lower()
         if not name:
             return None
-        for c in self.contacts():
+        for c in self.contacts(thread_id):
             if c["name"].lower() == name or c["name"].lower().split()[0] == name.split()[0]:
                 return c
         return None
@@ -415,8 +429,9 @@ class Brain:
             {"role": "user", "content": json.dumps({
                 "owner_message": text,
                 "today": f"{today:%A %Y-%m-%d}", "timezone": get_settings().continuum_tz,
-                "contacts": [c["name"] for c in self.contacts()],
-                "owner_memory": self.memory_lines(),
+                "contacts": [c["name"] for c in self.contacts(thread_id)],
+                "owner_memory": self.memory_lines(thread_id),
+                "calendar_connected": self._is_primary(thread_id),
                 "playbooks": self.playbook_toc(),
                 "browser_enabled": get_settings().continuum_travel_browse,
             })},
@@ -492,9 +507,9 @@ class Brain:
             "your_inputs_from_board": {k: plan.board.get(k) for k in spec.needs},
             "board_keys_available": sorted(plan.board),
             "peer_agents": peers,
-            "contacts": [c["name"] for c in self.contacts()],
+            "contacts": [c["name"] for c in self.contacts(plan.thread_id)],
             "owner_name": get_settings().continuum_owner_name or "the owner",
-            "owner_memory_always_apply": self.memory_lines(),
+            "owner_memory_always_apply": self.memory_lines(plan.thread_id),
             "playbook_for_this_request_type": plan.playbook,
             "your_steps_so_far": job.transcript[-8:],
         }
@@ -539,6 +554,8 @@ class Brain:
         spec = job.spec
         icon = ROLE_ICON.get(spec.role, "•")
         if tool == "calendar_free_days":
+            if not self._is_primary(plan.thread_id):
+                return "ERROR: no calendar is connected for this user; ask them for their free days with ask_user."
             start = str(args.get("start") or tools.today().isoformat())
             end = str(args.get("end") or (dt.date.fromisoformat(start) + dt.timedelta(days=7)).isoformat())
             return await tools.calendar_free_days(start, end)
@@ -577,7 +594,7 @@ class Brain:
             return await self._ask_agent(plan, job, str(args.get("job", "")), str(args.get("question", "")))
         if tool == "ask_user":
             key = re.sub(r"[^a-z0-9_]+", "_", str(args.get("key", "question")).lower()).strip("_")[:40] or "question"
-            remembered = self.remembered_answer(key)
+            remembered = self.remembered_answer(key, plan.thread_id)
             if remembered is not None:
                 plan.counters["memory_hits"] += 1
                 self._board(plan, "memory_hit", spec.id, key=key, body=remembered)
@@ -588,15 +605,15 @@ class Brain:
             answer, event_id = await self.ask_owner(plan, spec.id, key, question, options)
             if event_id:
                 self.ledger.put_item(kind="fact", key=f"answer:{key}", body={"question": question, "answer": answer},
-                                     source_event_ids=[event_id], status="active")
+                                     source_event_ids=[event_id], status="active", scope=self._scope(plan.thread_id))
             self._board(plan, "answer", "owner", key=key, body=answer)
             return f"Owner answered: {answer}"
         return f"ERROR: unknown tool {tool}"
 
     async def _message_contact(self, plan: PlanRun, job: Job, name: str, text: str) -> str:
-        contact = self.contact_by_name(name)
+        contact = self.contact_by_name(name, plan.thread_id)
         if contact is None:
-            return f"ERROR: unknown contact {name!r}. Known: {[c['name'] for c in self.contacts()]}"
+            return f"ERROR: unknown contact {name!r}. Known: {[c['name'] for c in self.contacts(plan.thread_id)]}"
         if not text.strip():
             return "ERROR: empty text"
         allowed = any(i.key == f"allow_message:{contact['handle']}" for i in self.ledger.active_items("preference"))
@@ -624,7 +641,7 @@ class Brain:
         return f"Sent to {contact['name']}. Use wait_reply to get the answer."
 
     async def _wait_reply(self, plan: PlanRun, job: Job, name: str) -> str:
-        contact = self.contact_by_name(name)
+        contact = self.contact_by_name(name, plan.thread_id)
         if contact is None:
             return f"ERROR: unknown contact {name!r}"
         key = contact["handle"].lower()
@@ -668,7 +685,7 @@ class Brain:
              "found and done, the recommendation, links/sources for anything they should book themselves, and "
              "any open item. Plain text for iMessage, no markdown headers, <= 900 chars."},
             {"role": "user", "content": json.dumps({"request": plan.text, "board": facts, "agents": jobs,
-                                                    "owner_memory": self.memory_lines()}, default=str)},
+                                                    "owner_memory": self.memory_lines(plan.thread_id)}, default=str)},
         ]
         with telemetry.span("report", type="llm"):
             report = await llm.structured("smart", messages, Report, name="travel.report", metrics=plan.metrics)

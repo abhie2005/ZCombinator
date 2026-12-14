@@ -131,10 +131,14 @@ class PhotonChannel:
                         from ..travel import connector
 
                         connector.remember_space(author, space, reply_meta)
-                        owner = is_owner_handle(author)
-                        print(f"photon message from ...{norm_handle(author)[-4:]} owner={owner}", flush=True)
+                        from ..travel.join import is_joined
+
+                        primary = is_owner_handle(author)
+                        owner = primary or is_joined(author)
+                        print(f"photon message from ...{norm_handle(author)[-4:]} owner={owner} primary={primary}", flush=True)
                         if owner:
-                            await connector.owner_message(f"photon:{space}", text, external_ref=str(external_ref))
+                            await connector.owner_message(f"photon:{space}", text, external_ref=str(external_ref),
+                                                          primary=primary)
                         else:
                             await connector.contact_message(author, text, external_ref=str(external_ref))
                         ledger.kv_set("photon_seq", str(seq))

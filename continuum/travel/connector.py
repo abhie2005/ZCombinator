@@ -56,8 +56,16 @@ def get_brain() -> Brain:
     return _brain
 
 
-async def owner_message(thread_id: str, text: str, *, external_ref: str | None = None) -> str:
-    return await get_brain().on_owner_message(thread_id, text, external_ref=external_ref)
+async def owner_message(thread_id: str, text: str, *, external_ref: str | None = None, primary: bool = True) -> str:
+    from .join import INTRO
+
+    ledger = get_ledger()
+    if not ledger.kv_get(f"intro:{thread_id}") and not ledger.thread_messages(thread_id, limit=1):
+        ledger.kv_set(f"intro:{thread_id}", "1")
+        await get_brain().say(thread_id, INTRO)
+        if text.strip().lower().strip("!.? ") in {"hi", "hello", "hey", "start", "hii", "yo"}:
+            return "intro"
+    return await get_brain().on_owner_message(thread_id, text, external_ref=external_ref, primary=primary)
 
 
 async def contact_message(handle: str, text: str, *, external_ref: str | None = None) -> None:

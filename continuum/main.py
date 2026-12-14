@@ -496,6 +496,7 @@ def create_app() -> FastAPI:
             ("POST", "/api/login"),
             ("GET", "/api/me"),
             ("GET", "/api/public/channels"),
+            ("POST", "/api/public/join"),
         }
         if protected and not public_api and not request.state.authed:
             return JSONResponse({"detail": "Authentication required."}, status_code=401)
@@ -546,6 +547,20 @@ def create_app() -> FastAPI:
             "browser": get_settings().continuum_browser,
             "tracing": application.state.tracing,
         }
+
+    @application.post("/api/public/join")
+    async def public_join(request: Request):
+        from .travel.join import join
+
+        try:
+            body = await request.json()
+            return await join(str((body or {}).get("phone", "")), request.client.host if request.client else "?")
+        except ValueError as exc:
+            return JSONResponse({"detail": str(exc)}, status_code=400)
+        except PermissionError as exc:
+            return JSONResponse({"detail": str(exc)}, status_code=429)
+        except Exception as exc:  # noqa: BLE001
+            return JSONResponse({"detail": f"Couldn't set you up right now ({type(exc).__name__})."}, status_code=502)
 
     @application.get("/api/public/channels")
     async def public_channels() -> list[dict[str, str]]:
