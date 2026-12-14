@@ -586,6 +586,10 @@ class Brain:
             if not key:
                 return "ERROR: key required"
             value = args.get("value")
+            heard_back = any("untrusted_contact_message" in str(e.get("result", "")) for e in job.transcript)
+            if spec.role == "messenger" and not heard_back and re.search(r"free|avail|day|date|time|window", key, re.I):
+                return ("ERROR: you have no reply from the contact yet. Text them (message_contact), then wait_reply, "
+                        "and post only what they actually said. Never infer their availability.")
             await self.post(plan, spec.id, key, value)
             short = json.dumps(value, default=str)
             await self.progress(plan, f"{icon} {spec.id} → board: {key} = {short[:220]}")
