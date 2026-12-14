@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import time
+from datetime import datetime
 import json
 from contextlib import suppress
 from typing import Any
@@ -16,6 +18,9 @@ from ..ledger import get_ledger
 
 API_BASE = "https://api.photon.codes"
 API_VERSION = "2026-07-01"
+
+
+_STARTED_AT = time.time()
 
 
 def norm_handle(value: str) -> str:
@@ -54,7 +59,9 @@ class PhotonChannel:
         @socket.event
         async def connect() -> None:
             cursor = int(get_ledger().kv_get("photon_seq", "0"))
-            await socket.emit("subscribe", {"startSeq": cursor + 1, "apiVersion": API_VERSION})
+            # Photon requires an acknowledgement callback on subscribe, or it drops the subscription.
+            ack = await socket.call("subscribe", {"startSeq": cursor + 1, "apiVersion": API_VERSION}, timeout=15)
+            print(f"photon subscribed ok={bool((ack or {}).get('ok'))} startSeq={cursor + 1}", flush=True)
 
         socket.on("delivery", self.handle_delivery)
 
@@ -93,6 +100,14 @@ class PhotonChannel:
             ledger = get_ledger()
             seq = _mapping(metadata).get("seq")
             if type(seq) is not int or seq <= int(ledger.kv_get("photon_seq", "0")):
+                return
+            stamp = _mapping(event).get("timestamp")
+            try:
+                sent_at = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                sent_at = time.time()
+            if sent_at < _STARTED_AT - 120:  # history replayed on a fresh cursor: never answer old texts
+                ledger.kv_set("photon_seq", str(seq))
                 return
             print(f"photon delivery seq={seq} type={_mapping(event).get('type')}", flush=True)
             if _mapping(event).get("type") == "message.received":
