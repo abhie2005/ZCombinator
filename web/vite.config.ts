@@ -6,6 +6,10 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    // the FastAPI app, so /api/signup works in dev the same as in the build
+    proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

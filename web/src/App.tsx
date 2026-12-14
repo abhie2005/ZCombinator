@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FlooLandingScroll } from '@/components/ui/floo-landing-scroll'
 import { HeroQrPanel } from '@/components/ui/hero-qr-panel'
 import { ConnectSection } from '@/components/ui/connect-section'
+import { PhoneGate } from '@/components/ui/phone-gate'
 import { SiteFooter } from '@/components/ui/site-footer'
 
 /** Where in the hero's own scroll story the connect screen is fully assembled. */
@@ -22,6 +23,29 @@ function HeroQrSlot() {
 
 export default function App() {
   const heroRef = useRef<HTMLDivElement>(null)
+  const [admitted, setAdmitted] = useState(false)
+
+  // Nothing scrolls until a number is registered — not the page, and not the
+  // hero's own scroll box, which has its story on an inner scroller.
+  useEffect(() => {
+    const scroller = heroRef.current?.querySelector<HTMLElement>('.fld')
+    const root = document.documentElement
+    if (admitted) {
+      root.style.overflow = ''
+      if (scroller) scroller.style.overflow = ''
+      return
+    }
+    root.style.overflow = 'hidden'
+    window.scrollTo(0, 0)
+    if (scroller) {
+      scroller.style.overflow = 'hidden'
+      scroller.scrollTop = 0
+    }
+    return () => {
+      root.style.overflow = ''
+      if (scroller) scroller.style.overflow = ''
+    }
+  }, [admitted])
 
   // The hero's calls to action lead to the codes. On a wide screen that means
   // its own second screen; on a narrow one, the responsive section below,
@@ -47,8 +71,11 @@ export default function App() {
     return () => ctas.forEach((el) => el.removeEventListener('click', jump))
   }, [])
 
+  const admit = useCallback(() => setAdmitted(true), [])
+
   return (
     <>
+      <PhoneGate onAdmit={admit} />
       <main>
         <div ref={heroRef}>
           <FlooLandingScroll />

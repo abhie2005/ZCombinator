@@ -51,6 +51,25 @@ class MessageBody(BaseModel):
         return value.strip() if isinstance(value, str) else value
 
 
+class SignupBody(BaseModel):
+    """A phone number from the landing page, before anyone is signed in."""
+
+    phone: str = Field(min_length=5, max_length=32)
+    channel: str = Field(default="whatsapp", max_length=24)
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def normalise_phone(cls, value):
+        if not isinstance(value, str):
+            return value
+        digits = re.sub(r"[^\d+]", "", value.strip())
+        if digits.startswith("+"):
+            digits = "+" + re.sub(r"\D", "", digits[1:])
+        if len(re.sub(r"\D", "", digits)) < 7:
+            raise ValueError("That does not look like a phone number.")
+        return digits
+
+
 class AnswerBody(BaseModel):
     option_index: StrictInt | None = None
     text: str | None = None
@@ -487,7 +506,11 @@ def create_app() -> FastAPI:
         path = request.scope.get("path", request.url.path)
         request.state.authed = _is_owner(request, settings)
         protected = path.startswith(("/api/", "/t/"))
-        public_api = (request.method, path) in {("POST", "/api/login"), ("GET", "/api/me")}
+        public_api = (request.method, path) in {
+            ("POST", "/api/login"),
+            ("GET", "/api/me"),
+            ("POST", "/api/signup"),
+        }
         if protected and not public_api and not request.state.authed:
             return JSONResponse({"detail": "Authentication required."}, status_code=401)
         if request.state.authed and not path.startswith("/practice"):
@@ -515,6 +538,21 @@ def create_app() -> FastAPI:
         )
         _record_public_url(request)
         return response
+
+    @application.post("/api/signup")
+    async def signup(body: SignupBody):
+        """Register a number for the agent. Idempotent: the same number re-registers."""
+        ledger = get_ledger()
+        key = f"signup:{body.phone}"
+        existing = ledger.kv_get(key)
+        record = {
+            "phone": body.phone,
+            "channel": body.channel,
+            "registered_at": existing and json.loads(existing).get("registered_at") or now_ms(),
+        }
+        ledger.kv_set(key, json.dumps(record))
+        log.info("signup: %s on %s", body.phone, body.channel)
+        return {"ok": True, "phone": body.phone, "returning": existing is not None}
 
     @application.post("/api/logout")
     async def logout():
