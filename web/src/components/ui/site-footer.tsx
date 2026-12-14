@@ -7,26 +7,27 @@ const COLUMNS = [
   {
     title: 'How it works',
     links: [
-      { label: 'The learning ladder', href: '#connect' },
-      { label: 'Verified receipts', href: '#connect' },
-      { label: 'Compiled skills', href: '#connect' },
-      { label: 'Drift repair', href: '#connect' },
+      { label: 'One message, many agents', href: 'https://github.com/abhie2005/ZCombinator/blob/main/continuum/travel/brain.py', external: true },
+      { label: 'Memory that holds', href: 'https://github.com/abhie2005/ZCombinator/blob/main/README.md#why-its-different-context-and-memory-you-can-measure', external: true },
+      { label: 'Self-improving playbooks', href: 'https://github.com/abhie2005/ZCombinator/blob/main/continuum/travel/learn.py', external: true },
+      { label: 'Eval results', href: 'https://github.com/abhie2005/ZCombinator/blob/main/docs/EVAL_RESULTS_learner_v1.md', external: true },
     ],
   },
   {
     title: 'Built with',
     links: [
       { label: 'Notte', href: 'https://notte.cc', external: true },
-      { label: 'Smol Machines', href: 'https://smol.ai', external: true },
+      { label: 'Smol Machines', href: 'https://smolmachines.com', external: true },
       { label: 'TraceRoot', href: 'https://traceroot.ai', external: true },
-      { label: 'Claude', href: 'https://claude.com', external: true },
+      { label: 'Photon', href: 'https://photon.codes', external: true },
+      { label: 'OpenAI', href: 'https://openai.com', external: true },
     ],
   },
   {
     title: 'Project',
     links: [
       { label: 'GitHub', href: 'https://github.com/abhie2005/ZCombinator', external: true },
-      { label: 'Contracts', href: 'https://github.com/abhie2005/ZCombinator/blob/main/docs/CONTRACTS.md', external: true },
+      { label: 'Pitch', href: 'https://github.com/abhie2005/ZCombinator/blob/main/docs/PITCH.md', external: true },
       { label: 'Demo runbook', href: 'https://github.com/abhie2005/ZCombinator/blob/main/docs/DEMO.md', external: true },
       { label: 'README', href: 'https://github.com/abhie2005/ZCombinator#readme', external: true },
     ],
@@ -114,7 +115,7 @@ export function SiteFooter({ channels, className }: { channels: Channel[]; class
         {/* fine print */}
         <div className="mt-7 flex flex-col gap-3 text-[12px] text-white/40 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            Built at the YC Personal Agents Hackathon — Notte × Smol Machines × TraceRoot, 2026.
+            Built at the YC Personal Agents Hackathon — Notte × Smol Machines × TraceRoot × Photon, 2026.
           </p>
         </div>
       </div>

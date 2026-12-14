@@ -133,14 +133,14 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
     <div class=\"scene\" id=\"scene\">
       <div class=\"sky\"></div>
       <div class=\"crm\" id=\"crm\">
-        <div class=\"who\"><svg viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6.5\" fill=\"#0b0b0f\"/><path fill=\"#fafafa\" d=\"M10.94 19.31C10.67 19.27 10.4 19.05 10.31 18.81C10.27 18.7 10.27 18.57 10.26 16.59C10.25 14.3 10.26 14.41 10.12 14.3C9.95 14.17 9.79 14.18 9.49 14.36C9.18 14.54 8.71 14.77 8.49 14.84C7.94 15.02 7.7 15.04 6.47 15.03L5.46 15.02L5.31 14.96C5.15 14.88 4.99 14.72 4.91 14.56C4.86 14.45 4.86 14.42 4.85 13.63C4.84 12.68 4.85 12.62 5.02 12.41C5.1 12.31 5.16 12.26 5.3 12.19L5.48 12.1L6.55 12.09C7.47 12.08 7.64 12.07 7.76 12.04C8.19 11.91 8.59 11.59 8.77 11.23C8.89 10.98 8.9 10.93 8.92 9.98C8.94 9.04 8.96 8.85 9.07 8.39C9.57 6.42 11.37 4.9 13.55 4.6C13.92 4.55 14.81 4.55 15.09 4.59C15.61 4.67 15.74 4.71 16.14 4.88C16.66 5.1 17.03 5.4 17.34 5.86C17.55 6.18 17.65 6.41 17.76 6.86C17.9 7.4 17.9 7.17 17.9 11.95L17.9 18.73C17.9 19.05 17.63 19.31 17.3 19.31C17.04 19.28 16.78 19.23 16.53 19.15C15.45 18.8 14.78 18.01 14.58 16.85C14.55 16.63 14.54 16.29 14.53 12.39L14.52 8.17L14.47 8.06C14.4 7.91 14.21 7.74 14.08 7.69C13.7 7.56 13.17 7.67 12.79 7.96C12.53 8.16 12.35 8.44 12.25 8.81C12.18 9.06 12.18 9.69 12.24 9.94C12.33 10.3 12.45 10.65 12.61 10.94C12.69 11.11 12.84 11.4 12.93 11.57C13.02 11.75 13.16 12.06 13.24 12.26C13.45 12.79 13.53 13.11 13.61 13.68C13.64 13.91 13.64 18.66 13.61 18.78C13.58 18.9 13.46 19.07 13.36 19.14C13.14 19.28 13.11 19.3 12.87 19.32C12.58 19.34 11.08 19.34 10.94 19.31Z\"/></svg><div><b>Untitled canvas</b><small>team space</small></div></div>
-        <div class=\"board\"><em>Trip:</em> Yosemite<svg class=\"i\"><use href=\"#dl\"/></svg></div>
-        <div class=\"sc s1\"><span class=\"lb\">Planning</span><span class=\"ct\">Next week</span>
-          <div class=\"num n1\">Dates<small>Calendar</small></div>
-          <div class=\"num n2\">Friends<small>Text</small></div>
-          <div class=\"num n3\">Car<small>Hertz</small></div>
+        <div class=\"who\"><svg viewBox=\"0 0 24 24\"><rect width=\"24\" height=\"24\" rx=\"6.5\" fill=\"#0b0b0f\"/><path fill=\"#fafafa\" d=\"M10.94 19.31C10.67 19.27 10.4 19.05 10.31 18.81C10.27 18.7 10.27 18.57 10.26 16.59C10.25 14.3 10.26 14.41 10.12 14.3C9.95 14.17 9.79 14.18 9.49 14.36C9.18 14.54 8.71 14.77 8.49 14.84C7.94 15.02 7.7 15.04 6.47 15.03L5.46 15.02L5.31 14.96C5.15 14.88 4.99 14.72 4.91 14.56C4.86 14.45 4.86 14.42 4.85 13.63C4.84 12.68 4.85 12.62 5.02 12.41C5.1 12.31 5.16 12.26 5.3 12.19L5.48 12.1L6.55 12.09C7.47 12.08 7.64 12.07 7.76 12.04C8.19 11.91 8.59 11.59 8.77 11.23C8.89 10.98 8.9 10.93 8.92 9.98C8.94 9.04 8.96 8.85 9.07 8.39C9.57 6.42 11.37 4.9 13.55 4.6C13.92 4.55 14.81 4.55 15.09 4.59C15.61 4.67 15.74 4.71 16.14 4.88C16.66 5.1 17.03 5.4 17.34 5.86C17.55 6.18 17.65 6.41 17.76 6.86C17.9 7.4 17.9 7.17 17.9 11.95L17.9 18.73C17.9 19.05 17.63 19.31 17.3 19.31C17.04 19.28 16.78 19.23 16.53 19.15C15.45 18.8 14.78 18.01 14.58 16.85C14.55 16.63 14.54 16.29 14.53 12.39L14.52 8.17L14.47 8.06C14.4 7.91 14.21 7.74 14.08 7.69C13.7 7.56 13.17 7.67 12.79 7.96C12.53 8.16 12.35 8.44 12.25 8.81C12.18 9.06 12.18 9.69 12.24 9.94C12.33 10.3 12.45 10.65 12.61 10.94C12.69 11.11 12.84 11.4 12.93 11.57C13.02 11.75 13.16 12.06 13.24 12.26C13.45 12.79 13.53 13.11 13.61 13.68C13.64 13.91 13.64 18.66 13.61 18.78C13.58 18.9 13.46 19.07 13.36 19.14C13.14 19.28 13.11 19.3 12.87 19.32C12.58 19.34 11.08 19.34 10.94 19.31Z\"/></svg><div><b>ZCombinator</b><small>your agents</small></div></div>
+        <div class=\"board\"><em>Trip:</em>Weekend hike<svg class=\"i\"><use href=\"#dl\"/></svg></div>
+        <div class=\"sc s1\"><span class=\"lb\">Agents</span><span class=\"ct\">live</span>
+          <div class=\"num n1\">3<small>agents</small></div>
+          <div class=\"num n2\">2<small>calendars</small></div>
+          <div class=\"num n3\">1<small>shared day</small></div>
         </div>
-        <div class=\"sc s2\"><span class=\"lb\">Destination</span><div class=\"big\">Yosemite</div></div>
+        <div class=\"sc s2\"><span class=\"lb\">Shared day</span><span class=\"ct\">found</span><div class=\"big\">Sun 20</div></div>
         <div class=\"avs\">
           <i style=\"top:15px;background-image:url(https://cdn.21st.dev/assets/mirror/d7/d7688bfc40ae67da07b7207e664088272bf37f3040721dbd5aeb7b053a782905.jpg)\"></i>
           <i style=\"top:53px;background:var(--claude)\"><svg class=\"i\"><use href=\"#claude\"/></svg></i>
@@ -148,9 +148,9 @@ const MARKUP = `<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-h
           <i style=\"top:129px;background-image:url(https://cdn.21st.dev/assets/mirror/04/048c808c9e170731ef446bfddeb50783e17163766956cdebbc189c4bef287e7a.jpg)\"></i>
         </div>
         <div class=\"chat\">
-          <div class=\"msg\" style=\"left:14px;top:15px;width:268px\"><div class=\"t\">Example message<svg class=\"i\"><use href=\"#chat\"/></svg></div><p>When are Abhi and I both free for a hike in Yosemite?</p></div>
-          <div class=\"lookup\" style=\"right:17px;top:72px\"><svg class=\"i\" id=\"spin\"><use href=\"#loader\"/></svg>Checking dates and rental cars</div>
-          <div class=\"found\" id=\"found\" style=\"left:56px;top:100px;width:226px\"><p>Saturday works for both of you.</p><p>Hertz has rentals available.</p><p>Pick up a car before the hike.</p></div>
+          <div class=\"msg\" style=\"left:14px;top:15px;width:268px\"><div class=\"t\">Example message<svg class=\"i\"><use href=\"#chat\"/></svg></div><p>Hike with Abhi next week?</p></div>
+          <div class=\"lookup\" style=\"right:17px;top:72px\"><svg class=\"i\" id=\"spin\"><use href=\"#loader\"/></svg>Agents coordinating</div>
+          <div class=\"found\" id=\"found\" style=\"left:56px;top:100px;width:226px\"><p>Sunday works for you both ✅</p><p>Live prices pulled from the site.</p><p>Remembered: SUV, no insurance.</p></div>
         </div>
         <div class=\"cur\" id=\"cur\"><svg viewBox=\"0 0 16 16\"><path d=\"M2 1.5l11.5 6.2-5.2 1.3-2.4 4.9z\" fill=\"#d97757\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg><span>ZCombinator</span></div>
       </div>
