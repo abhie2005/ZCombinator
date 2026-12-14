@@ -122,15 +122,13 @@ def sh(m: Machine, cmd: str, timeout: float = 900) -> str:
 
 
 def make_public(env: dict[str, str], m: Machine) -> str | None:
-    url = m.url()
-    if url:
-        return url
+    url = m.url()  # a named URL can exist while still behind the smolmachines login; always publish
     base = env.get("SMOL_CLOUD_URL", "https://api.smolmachines.com")
     h = {"Authorization": f"Bearer {env['SMOL_CLOUD_TOKEN']}"}
     for body in ({"name": NAME}, {"name": f"{NAME}-zc"}, {}):
         r = httpx.post(f"{base}/v1/machines/{m.id}/public", headers=h, json=body, timeout=30)
         if r.status_code < 300:
-            return (r.json() or {}).get("url") or m.url()
+            return (r.json() or {}).get("url") or url or m.url()
     try:
         return m.share().url
     except Exception:
